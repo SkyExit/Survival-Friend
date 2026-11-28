@@ -41,6 +41,9 @@ classes. Use the Java version required by your Minecraft server.
   features and the plugin as a whole. Other players see the same inventory with
   `Read Only` in its title; every click checks current OP status before changing
   settings. Item movement and dragging are blocked for all menu viewers.
+- **Player Sitting:** Disabled by default. Toggle the Player Head in `/menusf`
+  or set `player-sitting.enable`. Right-click another player to sit on their
+  head, including players who are already sitting. Sneak to dismount.
 - **Cauldron Concrete:** Enabled by default; toggle the Cauldron in slot 37
   of `/menusf` or set `cauldron-concrete.enable`. Drop concrete powder into a
   water cauldron to turn the entire stack into concrete of the same color without
@@ -174,74 +177,3 @@ An empty `rules.entries` list also disables the movement restriction.
 The old rule list is migrated automatically to `rules.entries`, preserving custom
 rules and existing acceptance when the text is unchanged. The command is now
 `/rules`.
-
-## Compatibility and verification
-
-See [the v0.9.0 verification record](docs/verification-0.9.0.md) for 480 passing
-integration assertions on Folia 26.3 and 1.21.8, and Spigot 26.3 and 1.19.4,
-covering independent transformations, the Beacon Range Extender and hot reload.
-
-See [the v0.8.6 verification record](docs/verification-0.8.6.md) for the
-Folia-to-Paper engine switch and persisted feature restrictions.
-
-See [the v0.8.5 verification record](docs/verification-0.8.5.md) for the read-only
-menu and native Block Transformation checks.
-
-Entity tasks follow their player or dragon on Paper and Folia; Spigot uses the
-Bukkit scheduler. TPA uses asynchronous teleportation where supported. Shared
-request, consent and configuration state is synchronized across regions.
-
-See [the pearl stasis verification record](docs/verification-pearl-stasis.md)
-for the current feature checks, and
-[the v0.7.2 record](docs/verification-0.7.2.md) for previous feature checks.
-Java test sources and test-only Maven dependencies are not included in this release.
-
-See [the v0.8.3 gravity verification record](docs/verification-gravity-0.8.3.md)
-for the reproduced sideways-entry failure and real End arrival and collection
-checks. Folia's portal behavior differs from Paper; see
-[the upstream explanation](https://github.com/PaperMC/Folia/issues/297).
-
-See [the v0.8.4 regression record and solo test instructions](docs/verification-0.8.4.md)
-for the reproduced restart and frozen-sand failures. A pearl chamber beside the
-duper keeps its Overworld chunks ticking while the only player waits in the End.
-The chamber's configured chunk radius must cover the complete duper and its
-redstone clock; both Pearl Stasis and Gravity Duplication must be enabled.
-
-Gravity duplication is integrated into SurvivalFriend and does not require
-FoliaFlow. Remove the standalone FoliaFlow plugin when using this feature to
-avoid both plugins duplicating the same falling block. Motion defaults are
-adapted from [FoliaFlow](https://github.com/Hynse/FoliaFlow); its MIT license is
-included in the plugin JAR at `META-INF/licenses/FoliaFlow.txt`.
-
-Pearl stasis behavior is adapted from
-[PearlStasisFix](https://github.com/0xEEF/PearlStasisFix). Its MIT license is
-included at `META-INF/licenses/PearlStasisFix.txt`; the standalone plugin is not
-required. Chamber data is stored in `plugins/SurvivalFriend/pearl-stasis.yml`.
-Existing data from the standalone plugin is not imported automatically.
-Use SurvivalFriend's implementation without the standalone PearlStasisFix plugin.
-
-The Paper setting descriptions follow the
-[Paper global configuration reference](https://docs.papermc.io/paper/reference/global-configuration/#unsupported-settings).
-
-The Beacon Range Extender takes its configuration idea from
-[BeaconRanger](https://github.com/TheLion102009/BeaconRanger). Its implementation
-is independent and uses the common Bukkit API on Spigot, Paper and Folia, without
-BeaconRanger's chunk force-loading, global force-load cleanup or unsafe scheduler
-fallback. It introduces no runtime dependencies or network requests.
-
-See [v0.9.0 verification](docs/verification-0.9.0.md) for the tested server matrix,
-integration coverage and limits. The disposable native-server harness is in
-`verification/v0.9.0/`; it is excluded from the plugin JAR.
-
-## Changes since v0.6
-
-- Added persistent, paginated rule acceptance, now named `/rules`, disabled by
-  default and configurable through the admin menu.
-- Added Folia scheduling and safer cross-region TPA, compass and chat handling.
-- Made the portal-farm mob list configurable and documented dragon health and
-  TPA cooldown settings.
-- Expanded totem pop messages and corrected indirect damage attribution.
-- Fixed TPA expiration, disconnect cleanup and retrying cancelled teleports;
-  improved compass arguments, admin menu checks, dragon damage and creeper protection.
-- Standardized plugin text, configuration comments and documentation in English;
-  removed Java test sources and their build dependencies.

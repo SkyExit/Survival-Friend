@@ -41,6 +41,9 @@ public class MenuClickManager {
             }
         }
         if (refreshStasis && SF.getPlugin().getPearlStasis() != null) SF.getPlugin().getPearlStasis().refresh();
+        if (position == 49 || position == MenuSF.MenuItems.PLAYER_SITTING.getPosition()) {
+            SF.getPlugin().getPlayerSitting().refresh();
+        }
         if (refreshRules) org.bukkit.Bukkit.getOnlinePlayers().forEach(player ->
                 SF.getPlugin().getTasks().execute(player, () -> SF.getPlugin().getRules().refresh(player)));
     }

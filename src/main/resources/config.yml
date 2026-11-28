@@ -81,6 +81,9 @@ tpa:
   cooldown-seconds: 3600
   # Request lifetime in seconds (minimum: 1).
   request-timeout-seconds: 120
+player-sitting:
+  # Right-click another player to sit on their head. Sneak to dismount.
+  enable: false
 hd:
   enable: false
   # Vanilla Ender Dragon base health: 200 HP (= 100 hearts).

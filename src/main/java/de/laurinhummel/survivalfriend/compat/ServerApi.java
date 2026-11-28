@@ -44,10 +44,18 @@ public final class ServerApi {
     }
 
     public static Class<? extends Event> mountEventType() {
-        for (String name : new String[]{"org.bukkit.event.entity.EntityMountEvent", "org.spigotmc.event.entity.EntityMountEvent"}) {
-            try { return Class.forName(name).asSubclass(Event.class); }
+        return entityEventType("EntityMountEvent");
+    }
+
+    public static Class<? extends Event> dismountEventType() {
+        return entityEventType("EntityDismountEvent");
+    }
+
+    private static Class<? extends Event> entityEventType(String name) {
+        for (String prefix : new String[]{"org.bukkit.event.entity.", "org.spigotmc.event.entity."}) {
+            try { return Class.forName(prefix + name).asSubclass(Event.class); }
             catch (ClassNotFoundException ignored) { }
         }
-        throw new IllegalStateException("EntityMountEvent API is unavailable");
+        throw new IllegalStateException(name + " API is unavailable");
     }
 }

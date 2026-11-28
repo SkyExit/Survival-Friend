@@ -53,6 +53,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         SOLO_PORTAL_FARM(19, "spf.enable"),
         HARDER_DRAGON(40, "hd.enable"),
         TOTEM_MSG(22, "totem.enable"),
+        PLAYER_SITTING(24, "player-sitting.enable"),
         TPA(25, "tpa.enable"),
         RULES(45, "rules.enable"),
         CAULDRON_CONCRETE(37, "cauldron-concrete.enable"),
@@ -117,6 +118,10 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         menu.setItem(ENDER_CHEST.position, createItem(Material.ENDER_CHEST, "ENDER CHEST", false,
                 ChatColor.AQUA + "This toggles the /ec command",
                 ChatColor.GRAY + "Status: " + getStatus(ENDER_CHEST.path)));
+        menu.setItem(PLAYER_SITTING.position, createItem(Material.PLAYER_HEAD, "PLAYER SITTING", false,
+                ChatColor.AQUA + "Right-click a player to sit on their head",
+                ChatColor.GRAY + "Players can stack. Sneak to dismount.",
+                ChatColor.GRAY + "Status: " + getStatus(PLAYER_SITTING.path)));
 
         // ANTI CREEPER
         menu.setItem(CREEPER_EXPLOSIONS.position, createItem(Material.CREEPER_HEAD, "CREEPER EXPLOSIONS", false,

@@ -23,6 +23,7 @@ public final class SF extends JavaPlugin {
     private BlockTransformation blockTransformation;
     private BeaconRangeExtender beaconRangeExtender;
     private SoloPortalFarm soloPortalFarm;
+    private PlayerSitting playerSitting;
     private TPA tpa;
     private MenuSF menu;
     private volatile FileConfiguration liveConfig;
@@ -49,6 +50,8 @@ public final class SF extends JavaPlugin {
         pluginManager.registerEvents(menu, this);
         pluginManager.registerEvents(new CancelCreeper(), this);
         pluginManager.registerEvents(new CancelCropTrampling(), this);
+        playerSitting = new PlayerSitting(this);
+        playerSitting.registerListeners(pluginManager);
         soloPortalFarm = new SoloPortalFarm(this);
         pluginManager.registerEvents(soloPortalFarm, this);
         beaconRangeExtender = new BeaconRangeExtender(this);
@@ -133,6 +136,7 @@ public final class SF extends JavaPlugin {
         tpa.reload();
         rules.reload();
         if (pearlStasis != null) pearlStasis.reload();
+        playerSitting.refresh();
         Bukkit.getOnlinePlayers().forEach(player -> tasks.later(player, () -> {
             rules.refresh(player);
             menu.refresh(player);
@@ -144,6 +148,7 @@ public final class SF extends JavaPlugin {
         if (beaconRangeExtender != null) beaconRangeExtender.close();
         if (blockTransformation != null) blockTransformation.close();
         if (pearlStasis != null) pearlStasis.close();
+        if (playerSitting != null) playerSitting.close();
         if (tasks != null) tasks.close();
     }
 
@@ -151,4 +156,5 @@ public final class SF extends JavaPlugin {
     public Rules getRules() { return rules; }
     public ServerTasks getTasks() { return tasks; }
     public PearlStasis getPearlStasis() { return pearlStasis; }
+    public PlayerSitting getPlayerSitting() { return playerSitting; }
 }
