@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.0-BETA
+# SurvivalFriend v0.9.2-BETA
 
 A survival server plugin for Spigot, Paper and Folia. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -34,8 +34,9 @@ classes. Use the Java version required by your Minecraft server.
 - **Compass:** Point a compass towards a player or an X/Z location with
   `/compass <player>` or `/compass <x> <z>`. Relative coordinates and `reset`
   are supported. Player targets must be in the same world.
-- **Server rules:** `/rules` opens a paginated menu where players confirm each
-  rule and then accept the complete list. This feature is **disabled by default**.
+- **Server rules:** `/rules` shows each category as an item with its rules in
+  the tooltip. Click **Alles akzeptieren** once to accept every category.
+  This feature is **disabled by default**.
   Enable it with `rules.enable` or the **Server Rules** item in the admin menu.
 - **Feature menu:** Everyone can open `/menusf`. Operators can toggle individual
   features and the plugin as a whole. Other players see the same inventory with
@@ -118,24 +119,23 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.0-BETA.jar` into your
-server's `plugins` folder. Start the server to create
-`plugins/SurvivalFriend/config.yml`. Existing settings are preserved and missing
-defaults are added automatically.
+Run `mvn clean package` and copy `target/survivalfriend-0.9.2-BETA.jar` into your
+server's `plugins` folder. Start the server to create `config.yml` and
+`rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
+missing defaults are added automatically.
 
 Switching from Folia to Paper or Spigot permanently disables both Folia-only
 features in the saved configuration. Switching back to Folia requires enabling
 them again in `/menusf`. Saved pearl chamber data is preserved but remains
 inactive until Pearl Stasis is enabled on Folia.
 
-Use `/menusf reload` after editing `config.yml`. The console and users with
+Use `/menusf reload` after editing `config.yml` or `rules.yml`. The console and users with
 `survivalfriend.reload` (operators by default) can reload even while the plugin's
 main feature switch is disabled. Feature switches, beacon range, dragon health,
 TPA timings, portal-farm mobs, rules and pearl-stasis settings are refreshed.
 Already spawned dragons and already protected mobs retain their state. Existing
 TPA requests keep their original expiry; new requests use the updated timeout,
-and existing cooldowns are adjusted to the new cooldown setting. Changed rules
-require renewed acceptance, while unchanged rules preserve acceptance and progress.
+and existing cooldowns are adjusted to the new cooldown setting.
 Open menus refresh on their viewers' own region. Malformed YAML is rejected and
 the previous running configuration is retained. Menu toggles are saved immediately.
 
@@ -157,9 +157,6 @@ spf:
     - GUARDIAN
 rules:
   enable: false
-  entries:
-    - 'Treat other players with respect.'
-    - 'Griefing and stealing are not allowed.'
 ```
 
 Unknown mob names and non-mob entries are skipped with a startup warning. Mob
@@ -167,13 +164,30 @@ names are case insensitive; newer mob types require a matching Minecraft version
 An empty `spf.mobs` list protects no additional mobs. Protection already applied
 to a mob remains in place even after the feature is disabled.
 
-When rules are enabled, movement, teleportation, portals and mounting are blocked
-until all rules have been accepted. Menus show up to 45 rules per page. Acceptance
-is stored by UUID and rule revision in `accepted-rules.yml`; editing the rules
-requires renewed acceptance. Disabling rules immediately releases players and
-closes their rule menus. Re-enabling them prompts players who still need to accept.
-An empty `rules.entries` list also disables the movement restriction.
+### Server rules
 
-The old rule list is migrated automatically to `rules.entries`, preserving custom
-rules and existing acceptance when the text is unchanged. The command is now
-`/rules`.
+Edit `plugins/SurvivalFriend/rules.yml` to define categories and their rules.
+
+```yaml
+categories:
+  - title: 'Community'
+    rules:
+      - 'Treat other players with respect.'
+  - title: 'Gameplay'
+    rules:
+      - 'Griefing and stealing are not allowed.'
+      - 'Cheating and exploiting bugs are not allowed.'
+```
+
+Each category with rules appears as a book in `/rules`, with up to 45 categories
+per page. Titles and rules support `&` color codes. **Alles akzeptieren** accepts
+the complete ruleset from any page.
+
+While rules are enabled, movement, teleportation, portals and mounting are blocked
+until the player accepts the rules. Use `categories: []` to configure an empty
+ruleset. Acceptance is saved by player UUID and rule revision in
+`accepted-rules.yml`. Changes to rule text or order require renewed acceptance.
+
+When `rules.yml` is first created during an upgrade, an existing `rules.entries`
+or `regeln` list is imported into a single category. Existing acceptance stays
+valid while the ordered rule texts stay the same.

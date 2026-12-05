@@ -2,8 +2,9 @@ package de.laurinhummel.survivalfriend.commands;
 
 import de.laurinhummel.survivalfriend.SF;
 import de.laurinhummel.survivalfriend.compat.ServerApi;
-import de.laurinhummel.survivalfriend.managers.RulesAgreement;
 import de.laurinhummel.survivalfriend.managers.ConfigAccess;
+import de.laurinhummel.survivalfriend.managers.RulesAgreement;
+import de.laurinhummel.survivalfriend.managers.RulesAgreement.Category;
 import de.laurinhummel.survivalfriend.misc.SkyLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -11,6 +12,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.command.*;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
@@ -27,15 +30,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public final class Rules implements CommandExecutor, Listener {
     private static final int PAGE_SIZE = 45;
+    private static final int PREVIOUS_PAGE_SLOT = 45;
+    private static final int ACCEPT_SLOT = 49;
+    private static final int NEXT_PAGE_SLOT = 53;
     private final SF plugin;
     private volatile RulesAgreement agreement;
     private final File file;
     private final YamlConfiguration data = new YamlConfiguration();
 
-    public Rules(SF plugin) {
+    public Rules(SF plugin, RulesAgreement rules) {
         this.plugin = plugin;
         file = new File(plugin.getDataFolder(), "accepted-rules.yml");
         if (file.exists()) {
@@ -45,12 +52,54 @@ public final class Rules implements CommandExecutor, Listener {
                 throw new IllegalStateException("Could not load accepted-rules.yml", e);
             }
         }
-        reload();
+        reload(rules);
     }
 
-    public synchronized void reload() {
-        RulesAgreement next = new RulesAgreement(ConfigAccess.read(plugin, config -> config.getStringList("rules.entries")));
-        if (agreement != null && agreement.getRevision().equals(next.getRevision())) return;
+    public static RulesAgreement load(SF plugin, FileConfiguration settings) throws IOException, InvalidConfigurationException {
+        File rulesFile = new File(plugin.getDataFolder(), "rules.yml");
+        YamlConfiguration config = new YamlConfiguration();
+        if (!rulesFile.exists()) {
+            String legacyPath = settings.isList("rules.entries") ? "rules.entries" : "regeln";
+            if (settings.isList(legacyPath)) {
+                List<String> rules = settings.getStringList(legacyPath);
+                config.set("categories", rules.isEmpty() ? List.of()
+                        : List.of(Map.of("title", "Server rules", "rules", rules)));
+                saveAtomically(config, rulesFile, plugin.getLogger());
+            } else {
+                plugin.saveResource("rules.yml", false);
+            }
+        }
+        try {
+            config.load(rulesFile);
+        } catch (IOException | InvalidConfigurationException error) {
+            throw new InvalidConfigurationException("Could not read rules.yml", error);
+        }
+        List<?> configuredCategories = config.getList("categories");
+        if (configuredCategories == null) {
+            throw new InvalidConfigurationException("rules.yml requires a categories list");
+        }
+        List<Category> categories = new ArrayList<>();
+        for (Object entry : configuredCategories) {
+            if (!(entry instanceof Map<?, ?> category) || !(category.get("title") instanceof String title)
+                    || title.isBlank() || !(category.get("rules") instanceof List<?> entries)) {
+                throw new InvalidConfigurationException("Each rules.yml category requires a title and a rules list");
+            }
+            List<String> ruleTexts = new ArrayList<>();
+            for (Object rule : entries) {
+                if (!(rule instanceof String text)) {
+                    throw new InvalidConfigurationException("Rules in category '" + title + "' must be text");
+                }
+                ruleTexts.add(text);
+            }
+            categories.add(new Category(title.trim(), ruleTexts));
+        }
+        settings.set("rules.entries", null);
+        settings.set("regeln", null);
+        return new RulesAgreement(categories);
+    }
+
+    public synchronized void reload(RulesAgreement next) {
+        if (agreement != null && agreement.getCategories().equals(next.getCategories())) return;
         ConfigurationSection players = data.getConfigurationSection("players");
         if (players != null) {
             for (String id : players.getKeys(false)) {
@@ -65,22 +114,28 @@ public final class Rules implements CommandExecutor, Listener {
     }
 
     public boolean requiresAcceptance(Player player) {
-        RulesAgreement current = agreement;
-        return isEnabled() && !current.getRules().isEmpty()
-                && !current.hasAccepted(player.getUniqueId());
+        return ConfigAccess.read(plugin, config -> {
+            RulesAgreement current = agreement;
+            return isEnabled(config) && !current.getCategories().isEmpty()
+                    && !current.hasAccepted(player.getUniqueId());
+        });
     }
 
     private boolean isEnabled() {
-        return ConfigAccess.read(plugin, config -> config.getBoolean("enabled") && config.getBoolean("rules.enable"));
+        return ConfigAccess.read(plugin, Rules::isEnabled);
     }
 
-    public void refresh(Player player) {
+    private static boolean isEnabled(FileConfiguration config) {
+        return config.getBoolean("enabled") && config.getBoolean("rules.enable");
+    }
+
+    public synchronized void refresh(Player player) {
         if (!player.isOnline()) return;
-        if (ServerApi.topInventory(player.getOpenInventory()).getHolder() instanceof RulesMenu) player.closeInventory();
-        if (isEnabled()) {
-            prompt(player);
+        if (ServerApi.topInventory(player.getOpenInventory()).getHolder() instanceof RulesMenu menu) {
+            if (isEnabled() && !agreement.getCategories().isEmpty()) open(player, menu.page);
+            else player.closeInventory();
         } else {
-            agreement.forgetPending(player.getUniqueId());
+            prompt(player);
         }
     }
 
@@ -99,7 +154,7 @@ public final class Rules implements CommandExecutor, Listener {
             sender.sendMessage("This command is for players only.");
         } else if (!isEnabled()) {
             SkyLogger.sendPlayer(player, "The /rules feature is disabled.", SkyLogger.LogType.INFO);
-        } else if (agreement.getRules().isEmpty()) {
+        } else if (agreement.getCategories().isEmpty()) {
             SkyLogger.sendPlayer(player, "No server rules have been configured.", SkyLogger.LogType.INFO);
         } else {
             open(player, 0);
@@ -108,36 +163,32 @@ public final class Rules implements CommandExecutor, Listener {
     }
 
     private synchronized void open(Player player, int page) {
-        if (!isEnabled() || agreement.getRules().isEmpty()) return;
-        int pages = (agreement.getRules().size() + PAGE_SIZE - 1) / PAGE_SIZE;
+        List<Category> categories = agreement.getCategories();
+        if (!isEnabled() || categories.isEmpty()) return;
+        int pages = (categories.size() + PAGE_SIZE - 1) / PAGE_SIZE;
         page = Math.max(0, Math.min(page, pages - 1));
-        RulesMenu menu = new RulesMenu(player.getUniqueId(), page, agreement.getRevision());
+        RulesMenu menu = new RulesMenu(player.getUniqueId(), page, agreement);
         menu.inventory = Bukkit.createInventory(menu, 54, "Server rules " + (page + 1) + "/" + pages);
-        for (int slot = 0; slot < PAGE_SIZE; slot++) {
-            int index = page * PAGE_SIZE + slot;
-            if (index >= agreement.getRules().size()) break;
-            boolean confirmed = agreement.isConfirmed(player.getUniqueId(), index);
-            List<String> lore = wrap(agreement.getRules().get(index));
-            lore.add("");
-            lore.add(confirmed ? ChatColor.GREEN + "Read and confirmed" : ChatColor.YELLOW + "Left-click to confirm this rule");
-            menu.inventory.setItem(slot, item(confirmed ? Material.LIME_DYE : Material.PAPER,
-                    ChatColor.GOLD + "Rule " + (index + 1), lore));
+        int first = page * PAGE_SIZE;
+        int end = Math.min(first + PAGE_SIZE, categories.size());
+        for (int index = first; index < end; index++) {
+            Category category = categories.get(index);
+            List<String> lore = new ArrayList<>();
+            for (String rule : category.rules()) lore.addAll(wrap("• " + rule));
+            menu.inventory.setItem(index - first, item(Material.BOOK, category.title(), lore));
         }
-        if (page > 0) menu.inventory.setItem(45, item(Material.ARROW, "Previous page", Collections.emptyList()));
-        if (page + 1 < pages) menu.inventory.setItem(53, item(Material.ARROW, "Next page", Collections.emptyList()));
+        if (page > 0) menu.inventory.setItem(PREVIOUS_PAGE_SLOT, item(Material.ARROW, "Previous page", List.of()));
+        if (page + 1 < pages) menu.inventory.setItem(NEXT_PAGE_SLOT, item(Material.ARROW, "Next page", List.of()));
         boolean accepted = agreement.hasAccepted(player.getUniqueId());
-        boolean ready = agreement.allConfirmed(player.getUniqueId());
-        menu.inventory.setItem(49, item(ready ? Material.LIME_CONCRETE : Material.RED_CONCRETE,
-                accepted ? "Already accepted" : "Accept all rules",
-                List.of(ready ? ChatColor.GREEN + "Left-click to finish accepting the rules"
-                        : ChatColor.YELLOW + "Confirm every rule on every page first.")));
+        menu.inventory.setItem(ACCEPT_SLOT, item(Material.LIME_CONCRETE,
+                accepted ? "Bereits akzeptiert" : "Alles akzeptieren", List.of()));
         player.openInventory(menu.inventory);
     }
 
     private static ItemStack item(Material material, String title, List<String> lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = Objects.requireNonNull(item.getItemMeta());
-        meta.setDisplayName(ChatColor.GOLD + title);
+        meta.setDisplayName(ChatColor.GOLD + ChatColor.translateAlternateColorCodes('&', title));
         meta.setLore(lore);
         item.setItemMeta(meta);
         return item;
@@ -171,64 +222,60 @@ public final class Rules implements CommandExecutor, Listener {
         if (!(ServerApi.topInventory(event.getView()).getHolder() instanceof RulesMenu menu)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player) || !menu.owner.equals(player.getUniqueId())) return;
-        if (!isEnabled() || !menu.revision.equals(agreement.getRevision())) {
+        if (!isEnabled() || menu.agreement != agreement) {
             plugin.getTasks().later(player, () -> refresh(player));
             return;
         }
-        if (event.getClick() != ClickType.LEFT || event.getRawSlot() < 0 || event.getRawSlot() >= 54) return;
+        if (event.getClick() != ClickType.LEFT) return;
         int slot = event.getRawSlot();
-        if (slot < PAGE_SIZE) {
-            agreement.confirm(player.getUniqueId(), menu.page * PAGE_SIZE + slot);
-        } else if (slot == 49) {
-            if (!agreement.allConfirmed(player.getUniqueId())) {
-                SkyLogger.sendPlayer(player, "Please confirm every rule on every page first.", SkyLogger.LogType.WARNING);
-                return;
-            }
+        if (slot == ACCEPT_SLOT) {
             if (!agreement.hasAccepted(player.getUniqueId()) && !saveAcceptance(player)) return;
             plugin.getTasks().later(player, () -> {
                 if (player.isOnline() && ServerApi.topInventory(player.getOpenInventory()) == menu.inventory) player.closeInventory();
             });
             return;
-        } else if (slot != 45 && slot != 53) {
-            return;
         }
-        int page = menu.page + (slot == 45 ? -1 : slot == 53 ? 1 : 0);
+        if ((slot != PREVIOUS_PAGE_SLOT && slot != NEXT_PAGE_SLOT) || event.getCurrentItem() == null) return;
+        int page = menu.page + (slot == PREVIOUS_PAGE_SLOT ? -1 : 1);
         plugin.getTasks().later(player, () -> {
             if (player.isOnline() && ServerApi.topInventory(player.getOpenInventory()) == menu.inventory) open(player, page);
         });
     }
 
-    private synchronized boolean saveAcceptance(Player player) {
+    private boolean saveAcceptance(Player player) {
         String path = "players." + player.getUniqueId();
         Object previous = data.get(path);
         data.set(path, agreement.getRevision());
-        Path temporary = null;
         try {
-            temporary = Files.createTempFile(file.toPath().getParent(), "accepted-rules-", ".tmp");
-            Files.writeString(temporary, data.saveToString(), StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            saveAtomically(data, file, plugin.getLogger());
         } catch (IOException e) {
             data.set(path, previous);
             plugin.getLogger().log(Level.SEVERE, "Could not save rules acceptance", e);
             SkyLogger.sendPlayer(player, "Your acceptance could not be saved. Please try again.", SkyLogger.LogType.ERROR);
             return false;
-        } finally {
-            if (temporary != null) {
-                try {
-                    Files.deleteIfExists(temporary);
-                } catch (IOException e) {
-                    plugin.getLogger().log(Level.WARNING, "Could not remove temporary rules file", e);
-                }
-            }
         }
         agreement.restore(player.getUniqueId(), agreement.getRevision());
-        agreement.forgetPending(player.getUniqueId());
         SkyLogger.sendPlayer(player, "You have accepted all rules and can now move freely.", SkyLogger.LogType.INFO);
         return true;
+    }
+
+    private static void saveAtomically(YamlConfiguration config, File file, Logger logger) throws IOException {
+        Path target = file.toPath();
+        Path temporary = Files.createTempFile(target.getParent(), file.getName(), ".tmp");
+        try {
+            Files.writeString(temporary, config.saveToString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException e) {
+                logger.log(Level.WARNING, "Could not remove temporary rules file", e);
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -253,9 +300,6 @@ public final class Rules implements CommandExecutor, Listener {
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent event) { prompt(event.getPlayer()); }
-
-    @EventHandler
-    public void onQuit(PlayerQuitEvent event) { agreement.forgetPending(event.getPlayer().getUniqueId()); }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
@@ -294,10 +338,14 @@ public final class Rules implements CommandExecutor, Listener {
     private static final class RulesMenu implements InventoryHolder {
         private final UUID owner;
         private final int page;
-        private final String revision;
+        private final RulesAgreement agreement;
         private Inventory inventory;
 
-        private RulesMenu(UUID owner, int page, String revision) { this.owner = owner; this.page = page; this.revision = revision; }
+        private RulesMenu(UUID owner, int page, RulesAgreement agreement) {
+            this.owner = owner;
+            this.page = page;
+            this.agreement = agreement;
+        }
         @Override
         public Inventory getInventory() { return inventory; }
     }

@@ -86,8 +86,8 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
                 SF.getPlugin().reloadSettings();
                 sender.sendMessage(ChatColor.GREEN + "SurvivalFriend configuration reloaded.");
             } catch (Exception error) {
-                SF.getPlugin().getLogger().log(java.util.logging.Level.WARNING, "Could not reload config.yml", error);
-                sender.sendMessage(ChatColor.RED + "Could not reload config.yml. Check the server log; fix the file and retry.");
+                SF.getPlugin().getLogger().log(java.util.logging.Level.WARNING, "Could not reload SurvivalFriend configuration", error);
+                sender.sendMessage(ChatColor.RED + "Reload failed. Check config.yml, rules.yml and the server log, then retry.");
             }
             return true;
         }

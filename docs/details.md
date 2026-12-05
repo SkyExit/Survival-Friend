@@ -27,7 +27,7 @@ Enhance your SMP with configurable survival features for **Spigot, Paper and Fol
 1. Download the latest release from Modrinth.
 2. Put the `.jar` file into your server's `plugins` folder and start the server.
 3. Open `/menusf` as an operator to enable or disable features.
-4. Edit `plugins/SurvivalFriend/config.yml` for additional settings, such as beacon range, dragon health, teleport cooldowns and server rules. Apply your changes with `/menusf reload` from the server console or as a player with `survivalfriend.reload`. Operators have this permission by default. If the YAML is invalid, the previous settings stay active.
+4. Edit `plugins/SurvivalFriend/config.yml` for feature settings and `plugins/SurvivalFriend/rules.yml` for server rules. Apply your changes with `/menusf reload` from the server console or as a player with `survivalfriend.reload`. Operators have this permission by default. If the YAML is invalid, the previous settings stay active.
 
 ## Detailed features list
 
@@ -49,7 +49,7 @@ Enhance your SMP with configurable survival features for **Spigot, Paper and Fol
 
 - **Compass**: Use `/compass <player>` to track another player in the same world, or `/compass <x> <z>` to point towards coordinates. Relative coordinates and `/compass reset` are supported.
 
-- **Server Rules**: Players can read and accept your rules through `/rules`. When enabled, players must accept every rule before they can move or teleport. Rules and acceptance are saved. Reloading changed rules requires players to accept them again. If the rule text stays the same, players keep their acceptance and progress. This feature is **disabled by default**.
+- **Server Rules** let players read each category's rules in its item tooltip in `/rules`. Click **Alles akzeptieren** once to accept the complete ruleset and unlock movement and teleportation. Edit categories and rules in `rules.yml`. Changing a rule's text or order requires renewed acceptance. This feature is **disabled by default**.
 
 - **Cauldron Concrete** lets you drop concrete powder into a water cauldron to convert the entire stack into matching concrete without consuming water. All 16 colors are supported. This feature is **enabled by default** and can be toggled through the Cauldron item in `/menusf`.
 

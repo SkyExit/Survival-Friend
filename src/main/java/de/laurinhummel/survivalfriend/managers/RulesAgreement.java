@@ -6,22 +6,29 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
-/** Tracks consent to the complete, ordered list of rules, independently of Bukkit. */
+/** Tracks consent to the ordered rule texts, independently of their menu layout. */
 public final class RulesAgreement {
-    private final List<String> rules;
+    public record Category(String title, List<String> rules) {
+        public Category {
+            rules = rules.stream().map(String::trim).filter(rule -> !rule.isEmpty()).toList();
+        }
+    }
+
+    private final List<Category> categories;
     private final String revision;
     private final Map<UUID, String> accepted = new HashMap<>();
-    private final Map<UUID, Set<Integer>> confirmed = new HashMap<>();
 
-    public RulesAgreement(List<String> rules) {
-        this.rules = rules.stream().filter(Objects::nonNull).map(String::trim)
-                .filter(rule -> !rule.isEmpty()).toList();
+    public RulesAgreement(List<Category> categories) {
+        this.categories = categories.stream().filter(category -> !category.rules().isEmpty()).toList();
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            for (String rule : this.rules) {
-                byte[] bytes = rule.getBytes(StandardCharsets.UTF_8);
-                digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
-                digest.update(bytes);
+            // Match the revisions already stored for the legacy flat list.
+            for (Category category : this.categories) {
+                for (String rule : category.rules()) {
+                    byte[] bytes = rule.getBytes(StandardCharsets.UTF_8);
+                    digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+                    digest.update(bytes);
+                }
             }
             revision = HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException e) {
@@ -29,23 +36,8 @@ public final class RulesAgreement {
         }
     }
 
-    public List<String> getRules() { return rules; }
+    public List<Category> getCategories() { return categories; }
     public String getRevision() { return revision; }
     public synchronized boolean hasAccepted(UUID player) { return revision.equals(accepted.get(player)); }
     public synchronized void restore(UUID player, String revision) { accepted.put(player, revision); }
-    public synchronized void forgetPending(UUID player) { confirmed.remove(player); }
-
-    public synchronized boolean isConfirmed(UUID player, int index) {
-        return hasAccepted(player) || confirmed.getOrDefault(player, Collections.emptySet()).contains(index);
-    }
-
-    public synchronized void confirm(UUID player, int index) {
-        if (index >= 0 && index < rules.size()) {
-            confirmed.computeIfAbsent(player, ignored -> new HashSet<>()).add(index);
-        }
-    }
-
-    public synchronized boolean allConfirmed(UUID player) {
-        return hasAccepted(player) || confirmed.getOrDefault(player, Collections.emptySet()).size() == rules.size();
-    }
 }

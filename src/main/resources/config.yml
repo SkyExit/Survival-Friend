@@ -94,12 +94,5 @@ totem:
   enable: true
 rules:
   # /rules and mandatory rule acceptance are disabled by default.
-  # Toggle this feature in the /menufs admin menu or change it here.
+  # Toggle this feature in /menusf and edit the rule text in rules.yml.
   enable: false
-  # One rule per list entry. Color codes using & are supported.
-  # Use /menusf reload after editing. Changed rules require renewed acceptance.
-  # An empty list (entries: []) also disables the movement restriction.
-  entries:
-    - 'Treat other players with respect.'
-    - 'Griefing and stealing are not allowed.'
-    - 'Cheating and exploiting bugs are not allowed.'

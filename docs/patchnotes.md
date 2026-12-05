@@ -1,3 +1,9 @@
+## Survival-Friend | 0.9.2-BETA
+
+- **Server Rules** can be accepted in one click with **Alles akzeptieren**.
+- Rules are configured in `rules.yml`. Each category is a book in `/rules`, with its individual rules in the item tooltip.
+- Upgrades import the previous rule list and keep saved acceptance for the same ordered rule texts.
+
 ## Survival-Friend | 0.9.1-BETA
 
 - **Player Sitting** is disabled by default. Enable it with the Player Head in `/menusf`. Right-click another player to sit on their head, even if they're already sitting. Sneak to dismount.

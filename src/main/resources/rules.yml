@@ -1,0 +1,12 @@
+# Each category is one item in /rules. Its rules appear in the item tooltip.
+# Use & color codes in titles and rule texts. Apply changes with /menusf reload.
+# Use categories: [] to set no rules.
+categories:
+  - title: 'Community'
+    rules:
+      - 'Treat other players with respect.'
+  - title: 'Gameplay'
+    rules:
+      - 'Griefing and stealing are not allowed.'
+      - 'Cheating and exploiting bugs are not allowed.'
+

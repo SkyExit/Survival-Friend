@@ -4,6 +4,7 @@ import de.laurinhummel.survivalfriend.commands.*;
 import de.laurinhummel.survivalfriend.events.*;
 import de.laurinhummel.survivalfriend.compat.ServerPlatform;
 import de.laurinhummel.survivalfriend.managers.ConfigAccess;
+import de.laurinhummel.survivalfriend.managers.RulesAgreement;
 import de.laurinhummel.survivalfriend.scheduling.ServerTasks;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.PluginManager;
@@ -35,14 +36,17 @@ public final class SF extends JavaPlugin {
     public void onEnable() {
         tasks = new ServerTasks(this);
         saveDefaultConfig();
+        RulesAgreement initialRules;
         try {
-            liveConfig = loadSettings();
+            FileConfiguration settings = loadSettings();
+            initialRules = Rules.load(this, settings);
+            liveConfig = settings;
         } catch (Exception error) {
-            throw new IllegalStateException("Could not load config.yml", error);
+            throw new IllegalStateException("Could not load SurvivalFriend configuration", error);
         }
         saveConfig();
 
-        rules = new Rules(this);
+        rules = new Rules(this, initialRules);
         menu = new MenuSF();
         tpa = new TPA(this);
         Compass compass = new Compass();
@@ -96,13 +100,6 @@ public final class SF extends JavaPlugin {
             if (resource == null) throw new IllegalStateException("Missing default config.yml");
             config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(resource, StandardCharsets.UTF_8)));
         }
-        // Preserve rules from configurations written before the command was renamed.
-        if (config.isList("regeln")) {
-            if (!config.contains("rules.entries", true)) {
-                config.set("rules.entries", config.getStringList("regeln"));
-            }
-            config.set("regeln", null);
-        }
         if (config.contains("block-transformation.enable", true)) {
             boolean previous = config.getBoolean("block-transformation.enable");
             for (String path : new String[]{"cauldron-concrete.enable", "oven-glass.enable"}) {
@@ -128,13 +125,18 @@ public final class SF extends JavaPlugin {
     }
 
     public synchronized void reloadSettings() throws Exception {
-        synchronized (ConfigAccess.LOCK) {
-            liveConfig = loadSettings();
-            saveConfig();
+        // Match the lock order of rules menu clicks and publish both configurations together.
+        synchronized (rules) {
+            synchronized (ConfigAccess.LOCK) {
+                FileConfiguration settings = loadSettings();
+                RulesAgreement next = Rules.load(this, settings);
+                rules.reload(next);
+                liveConfig = settings;
+                saveConfig();
+            }
         }
         soloPortalFarm.reload();
         tpa.reload();
-        rules.reload();
         if (pearlStasis != null) pearlStasis.reload();
         playerSitting.refresh();
         Bukkit.getOnlinePlayers().forEach(player -> tasks.later(player, () -> {
