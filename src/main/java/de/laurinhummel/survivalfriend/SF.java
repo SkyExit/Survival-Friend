@@ -21,6 +21,7 @@ public final class SF extends JavaPlugin {
     private ServerTasks tasks;
     private PearlStasis pearlStasis;
     private BlockTransformation blockTransformation;
+    private QuartzUncrafting quartzUncrafting;
     private BeaconRangeExtender beaconRangeExtender;
     private SoloPortalFarm soloPortalFarm;
     private PlayerSitting playerSitting;
@@ -60,6 +61,8 @@ public final class SF extends JavaPlugin {
         blockTransformation = new BlockTransformation(this);
         pluginManager.registerEvents(blockTransformation, this);
         blockTransformation.start();
+        quartzUncrafting = new QuartzUncrafting(this);
+        quartzUncrafting.start(pluginManager);
         if (ServerPlatform.isFolia()) {
             pluginManager.registerEvents(new GravityDuplication(this), this);
             pearlStasis = new PearlStasis(this);
@@ -147,6 +150,7 @@ public final class SF extends JavaPlugin {
     public void onDisable() {
         if (beaconRangeExtender != null) beaconRangeExtender.close();
         if (blockTransformation != null) blockTransformation.close();
+        if (quartzUncrafting != null) quartzUncrafting.close();
         if (pearlStasis != null) pearlStasis.close();
         if (playerSitting != null) playerSitting.close();
         if (tasks != null) tasks.close();

@@ -1,3 +1,7 @@
+## Survival-Friend | 0.9.2-BETA
+
+- **Quartz Uncrafting** converts one quartz block or quartz pillar into four nether quartz. Operators can toggle it live with the Quartz item in `/menusf`.
+
 ## Survival-Friend | 0.9.1-BETA
 
 - **Player Sitting** is disabled by default. Enable it with the Player Head in `/menusf`. Right-click another player to sit on their head, even if they're already sitting. Sneak to dismount.

@@ -8,6 +8,10 @@ oven-glass:
   # Concrete powder -> matching stained glass (1:1) in a normal furnace.
   # Normal fuel and cooking time; independent from cauldron-concrete.
   enable: true
+quartz-uncrafting:
+  # Craft one quartz block or quartz pillar into four nether quartz.
+  # Toggle immediately in /menusf or apply file edits with /menusf reload.
+  enable: false
 beacon-range-extender:
   # Extend active, loaded beacons without keeping chunks loaded.
   enable: false

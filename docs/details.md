@@ -15,6 +15,7 @@ Enhance your SMP with configurable survival features for **Spigot, Paper and Fol
 - **Broadcast Totem of Undying pops**
 - **Require players to accept your server rules**
 - **Turn concrete powder into concrete or stained glass with separate toggles**
+- **Craft quartz blocks and quartz pillars back into nether quartz**
 - **Extend the range of active beacons**
 - **Restore gravity block duplication on Folia**
 - **Restore persistent Ender pearl stasis chambers on Folia**
@@ -54,6 +55,8 @@ Enhance your SMP with configurable survival features for **Spigot, Paper and Fol
 - **Cauldron Concrete** lets you drop concrete powder into a water cauldron to convert the entire stack into matching concrete without consuming water. All 16 colors are supported. This feature is **enabled by default** and can be toggled through the Cauldron item in `/menusf`.
 
 - **Oven Glass** lets you smelt concrete powder in a normal furnace to obtain matching stained glass, one block per powder, using normal fuel and cooking time. All 16 colors are supported. This feature is **enabled by default** and can be toggled independently through the Furnace item in `/menusf`.
+
+- **Quartz Uncrafting** converts one quartz block or quartz pillar into four nether quartz in a crafting grid. It is **disabled by default**. Toggle the Quartz item in `/menusf` to apply the change immediately.
 
 - **Beacon Range Extender** extends the effects of active beacons in loaded chunks. Set `beacon-range-extender.range` to **50–1,000 blocks** (default **100**). The square area extends that far horizontally and below the beacon, and up to the world ceiling above it. The beacon uses its selected effects and effect levels. This feature is **disabled by default** and can be toggled through the Beacon item in `/menusf`.
 

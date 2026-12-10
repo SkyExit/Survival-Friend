@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.0-BETA
+# SurvivalFriend v0.9.2-BETA
 
 A survival server plugin for Spigot, Paper and Folia. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -58,6 +58,10 @@ classes. Use the Java version required by your Minecraft server.
   stops batches already cooking. Both features are independent and respect the
   plugin's main switch. Existing `block-transformation.enable` settings migrate
   to both switches, preserving explicitly configured split settings.
+- **Quartz Uncrafting** converts one quartz block or quartz pillar into four
+  nether quartz in a crafting grid. It starts disabled. Operators can toggle
+  it immediately with the Quartz item in `/menusf` or set `quartz-uncrafting.enable`
+  and run `/menusf reload`.
 - **Beacon Range Extender:** Disabled by default; toggle the Beacon in slot 42
   or set `beacon-range-extender.enable`. Configure `beacon-range-extender.range`
   (default 100, allowed 50–1000 blocks) and apply file edits with `/menusf reload`.
@@ -118,7 +122,7 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.0-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.2-BETA.jar` into your
 server's `plugins` folder. Start the server to create
 `plugins/SurvivalFriend/config.yml`. Existing settings are preserved and missing
 defaults are added automatically.
