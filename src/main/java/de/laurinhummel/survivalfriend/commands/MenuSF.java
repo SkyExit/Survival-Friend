@@ -58,6 +58,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         RULES(45, "rules.enable"),
         CAULDRON_CONCRETE(37, "cauldron-concrete.enable"),
         OVEN_GLASS(38, "oven-glass.enable"),
+        QUARTZ_UNCRAFTING(39, "quartz-uncrafting.enable"),
         BEACON_RANGE_EXTENDER(42, "beacon-range-extender.enable"),
         GRAVITY_DUPLICATION(44, "gravity-duplication.enable"),
         PEARL_STASIS(52, "pearl-stasis.enable");
@@ -171,6 +172,9 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
                 ChatColor.AQUA + "Smelt concrete powder in a furnace for stained glass",
                 ChatColor.GRAY + "Normal furnaces only; consumes fuel as usual",
                 ChatColor.GRAY + "Status: " + getStatus(OVEN_GLASS.path)));
+        menu.setItem(QUARTZ_UNCRAFTING.position, createItem(Material.QUARTZ, "QUARTZ UNCRAFTING", false,
+                ChatColor.AQUA + "Craft one quartz block or quartz pillar into 4 nether quartz",
+                ChatColor.GRAY + "Status: " + getStatus(QUARTZ_UNCRAFTING.path)));
         menu.setItem(BEACON_RANGE_EXTENDER.position, createItem(Material.BEACON, "BEACON RANGE EXTENDER", false,
                 ChatColor.AQUA + "Extend active beacons to " + ConfigAccess.integer(SF.getPlugin(), "beacon-range-extender.range") + " blocks",
                 ChatColor.GRAY + "Loaded beacons only; does not keep chunks loaded",

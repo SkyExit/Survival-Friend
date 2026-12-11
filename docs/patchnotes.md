@@ -1,3 +1,7 @@
+## Survival-Friend | 0.9.3-BETA
+
+- **Quartz Uncrafting** converts one quartz block or quartz pillar into four nether quartz. Operators can toggle it live with the Quartz item in `/menusf`.
+
 ## Survival-Friend | 0.9.2-BETA
 
 - **Server Rules** can be accepted in one click with **Alles akzeptieren**.
