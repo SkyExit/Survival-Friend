@@ -1,3 +1,10 @@
+## Survival-Friend | 0.9.5-BETA
+
+- Closing a trapdoor onto a parked Ender pearl triggers the teleport. A pearl restored inside a closed trapdoor on login also triggers it.
+- Stasis limits are checked when a pearl is about to be parked. Ordinary throws keep their vanilla behavior and produce no limit messages.
+- With `pearl-stasis.unload-on-logout: false`, saved chambers load their chunks at server startup and keep them ticking while their owners are offline. Debug plugins can find those chunks through SurvivalFriend's Bukkit plugin chunk tickets.
+- `/menusf reload` applies the current chunk radius, pearl height and logout behavior to existing chambers. A lower quota still allows existing chambers to be used.
+
 ## Survival-Friend | 0.9.4-BETA
 - A chamber with the default pearl-stasis.chunk-radius: 1 holds 9 chunks directly. The square covers the chamber's chunk and its eight neighbors. Radius 0 holds 1 chunk, radius 2 holds 25, and the general count is (2r + 1)². A radius change applies to new chambers. Saved chambers keep their original radius.
 - On Folia 26.3, the default tickets give an isolated chamber 49 fully loaded chunks (7 × 7). The 9 inner chunks tick entities, the 16 chunks in the next ring tick blocks, and the 24 chunks in the outer ring are loaded without ticking. The plugin's budget counts direct ticket positions.

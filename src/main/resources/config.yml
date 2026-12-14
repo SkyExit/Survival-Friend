@@ -32,6 +32,7 @@ pearl-stasis:
   enable: false
   # Radius of ticking chunks around each chamber: 0 = 1 chunk, 1 = 3x3, 2 = 5x5.
   # Allowed range: 0-8. Overlapping chambers share their chunk tickets.
+  # Reload applies the radius to existing chambers.
   chunk-radius: 1
   # Maximum saved stasis chambers per player (minimum: 1).
   max-chambers-per-player: 2
@@ -40,9 +41,9 @@ pearl-stasis:
   max-chunks-total: 180
   # Match Vanilla 1.21.2+ / Paper default: unload a player's stasis pearls on logout
   # and restore them on login, releasing chunk tickets after the 40-tick vanilla timeout.
-  # Required for relog/logout teleporters.
+  # Set to false to restore chambers at startup and keep their chunks ticking while owners are offline.
   unload-on-logout: true
-  # Height above the anchor block's floor (0.0-0.99).
+  # Height above the anchor block's floor (0.0-0.99), including for existing chambers after reload.
   dummy-height: 0.87
   detection:
     bubble-columns: true

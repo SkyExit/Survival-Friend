@@ -95,13 +95,17 @@ classes. Use the Java version required by your Minecraft server.
   The feature cannot be enabled or run there. Upward bubble columns and honey
   chambers are supported; ordinary water and downward bubble columns do not arm
   pearls. Saved chambers survive player
-  disconnects, server restarts and disabling the feature. Colliding blocks or
-  interacting with a placeholder trigger its owner; offline triggers wait for
-  the owner to reconnect. Failed or cancelled teleports keep the chamber.
-  While enabled, each chamber keeps a configurable area of chunks ticking
-  (`pearl-stasis.chunk-radius`, default 1 for 3x3 chunks); overlapping chambers
-  share tickets. Disabling the feature or the plugin's main switch releases
-  these tickets. The server must remain running for its chunks to tick.
+  disconnects, server restarts and disabling the feature. Closing a trapdoor
+  onto a pearl, restoring a pearl inside a closed trapdoor, or interacting
+  with a placeholder triggers the owner's teleport. Offline triggers wait
+  for the owner to reconnect. Failed or cancelled teleports keep the chamber.
+  Active chambers keep a configurable area of chunks ticking
+  (`pearl-stasis.chunk-radius`, default 1 for 3x3 chunks). Overlapping chambers
+  share SurvivalFriend plugin chunk tickets. With `unload-on-logout: false`,
+  chambers load at server startup and remain active while their owner is offline.
+  The default unloads pearls on logout and restores them on login.
+  `/menusf reload` updates saved chambers as well. Disabling the feature or the
+  plugin's main switch releases its tickets.
   Restored placeholders stay at their saved position after a restart, including
   in bubble columns that push dropped items upward.
 - **Paper exploit status:** The Comparator in the bottom-right corner (slot 53)
