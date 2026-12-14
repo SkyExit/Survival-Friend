@@ -94,20 +94,35 @@ classes. Use the Java version required by your Minecraft server.
   `pearl-stasis.enable` is automatically reset to `false` and saved at startup.
   The feature cannot be enabled or run there. Upward bubble columns and honey
   chambers are supported; ordinary water and downward bubble columns do not arm
-  pearls. Saved chambers survive player
-  disconnects, server restarts and disabling the feature. Closing a trapdoor
-  onto a pearl, restoring a pearl inside a closed trapdoor, or interacting
-  with a placeholder triggers the owner's teleport. Offline triggers wait
-  for the owner to reconnect. Failed or cancelled teleports keep the chamber.
-  Active chambers keep a configurable area of chunks ticking
-  (`pearl-stasis.chunk-radius`, default 1 for 3x3 chunks). Overlapping chambers
-  share SurvivalFriend plugin chunk tickets. With `unload-on-logout: false`,
-  chambers load at server startup and remain active while their owner is offline.
-  The default unloads pearls on logout and restores them on login.
-  `/menusf reload` updates saved chambers as well. Disabling the feature or the
+  pearls. Saved chambers survive the owner's death, disconnects, server restarts
+  and disabling the feature. A closed trapdoor or extended piston head that
+  overlaps a pearl triggers the owner's teleport, including when restoring it.
+  Interacting with the placeholder also triggers it. Failed or cancelled
+  teleports keep the chamber. A stasis candidate beyond the chamber limit stays a
+  regular Folia projectile and tells its owner why the chamber wasn't saved.
+
+  Active chambers tick entities and blocks within `pearl-stasis.entity-ticking-radius`
+  (default `0`, the chamber chunk). The surrounding ring ticks blocks within
+  `pearl-stasis.block-ticking-radius` (default `1`, a 3×3 square including the center).
+  Folia extends block ticking at least one chunk beyond the entity-ticking radius.
+  Overlapping chambers share tickets and their common chunks count once toward
+  the server limit. On upgrade, `chunk-radius` becomes `block-ticking-radius`.
+  `/menusf reload` also resizes saved chambers. Disabling the feature or the
   plugin's main switch releases its tickets.
-  Restored placeholders stay at their saved position after a restart, including
-  in bubble columns that push dropped items upward.
+
+  For a relog teleporter, run a taut tripwire in the row beside a rising bubble
+  column, one block above the top bubble block. Aim the throw at the shared
+  edge so the pearl overlaps both blocks. Place a bottom-half trapdoor or aim a
+  horizontal piston head into the space directly above the column. Use the
+  hook signal to hold the trapdoor open or to keep the piston retracted through
+  an inverter. With the default `unload-on-logout: true`, the pearl
+  disappears at logout and the wire releases. The trapdoor closes or the piston
+  extends into the pearl's position. When the owner logs in, the restored pearl
+  detects the obstruction and teleports them. Finish the circuit's logout
+  transition within 40 ticks or keep its chunks ticking with another loader.
+  With `unload-on-logout: false`, chambers load at startup and hold the wire
+  while the owner is offline. Offline triggers wait for the owner to reconnect.
+  [Tripwire relog design](https://www.reddit.com/r/technicalminecraft/comments/1fvba1c/a_simple_and_compact_relog_teleporter_with/)
 - **Paper exploit status:** The Comparator in the bottom-right corner (slot 53)
   shows the four loaded Paper settings below, green for enabled and red for
   disabled. Available on Paper and Folia; clicking refreshes the display.

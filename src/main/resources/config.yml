@@ -30,10 +30,11 @@ pearl-stasis:
   # Reset to false on Paper and Spigot startup, including after switching engines.
   # The menu switch takes effect immediately. Use /menusf reload after file edits.
   enable: false
-  # Radius of ticking chunks around each chamber: 0 = 1 chunk, 1 = 3x3, 2 = 5x5.
-  # Allowed range: 0-8. Overlapping chambers share their chunk tickets.
-  # Reload applies the radius to existing chambers.
-  chunk-radius: 1
+  # Entity and block ticking radius (0-8). 0 ticks entities in the chamber chunk only.
+  entity-ticking-radius: 0
+  # Outer block ticking radius (at most 9). Folia always ticks blocks at least one chunk beyond the entity radius.
+  # The default 1 gives a 3x3 area with only the center ticking entities. Reload resizes existing chambers.
+  block-ticking-radius: 1
   # Maximum saved stasis chambers per player (minimum: 1).
   max-chambers-per-player: 2
   # Maximum unique chunks reserved across all stasis chambers server-wide (minimum: 1).

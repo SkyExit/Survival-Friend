@@ -1,6 +1,7 @@
 package de.laurinhummel.survivalfriend.managers;
 
 import de.laurinhummel.survivalfriend.SF;
+import de.laurinhummel.survivalfriend.compat.FoliaChunkTickets;
 import org.bukkit.Location;
 import org.bukkit.World;
 
@@ -11,60 +12,84 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Overlapping chambers share one plugin ticket until the last chamber releases it. */
+/** Overlapping chambers share plugin tickets of the same ticking level. */
 public final class StasisChunkTickets {
     private record ChunkKey(World world, int x, int z) { }
+    private record Ticket(ChunkKey chunk, boolean entityTicking) { }
 
     private final SF plugin;
-    private final Map<UUID, Set<ChunkKey>> areas = new HashMap<>();
-    private final Map<ChunkKey, Integer> references = new HashMap<>();
+    private final Map<UUID, Set<Ticket>> areas = new HashMap<>();
+    private final Map<Ticket, Integer> references = new HashMap<>();
+    private FoliaChunkTickets folia;
+    private boolean resolved;
 
     public StasisChunkTickets(SF plugin) { this.plugin = plugin; }
 
-    public synchronized void acquire(UUID id, Location anchor, int radius) {
-        Set<ChunkKey> held = areas.computeIfAbsent(id, ignored -> new HashSet<>());
-        Set<ChunkKey> desired = new HashSet<>();
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                ChunkKey key = new ChunkKey(anchor.getWorld(), (anchor.getBlockX() >> 4) + x, (anchor.getBlockZ() >> 4) + z);
-                desired.add(key);
-                if (held.contains(key)) continue;
-                // Register Folia's plugin ticket before awaiting the chunk. It can start loading an idle region.
-                int count = references.getOrDefault(key, 0);
-                if (count == 0) key.world.addPluginChunkTicket(key.x, key.z, plugin);
-                references.put(key, count + 1);
-                held.add(key);
+    public synchronized boolean available() {
+        if (!resolved) {
+            resolved = true;
+            try {
+                folia = new FoliaChunkTickets();
+            } catch (ReflectiveOperationException | LinkageError error) {
+                plugin.getLogger().warning("Pearl stasis is unavailable on this Folia build: " + error);
             }
         }
-        for (Iterator<ChunkKey> iterator = held.iterator(); iterator.hasNext();) {
-            ChunkKey key = iterator.next();
-            if (desired.contains(key)) continue;
-            release(key);
+        return folia != null;
+    }
+
+    public synchronized void acquire(UUID id, Location anchor, int entityRadius, int blockRadius) {
+        Set<Ticket> held = areas.computeIfAbsent(id, ignored -> new HashSet<>());
+        Set<Ticket> desired = new HashSet<>();
+        int centerX = anchor.getBlockX() >> 4;
+        int centerZ = anchor.getBlockZ() >> 4;
+        for (int x = -blockRadius; x <= blockRadius; x++) {
+            for (int z = -blockRadius; z <= blockRadius; z++) {
+                ChunkKey chunk = new ChunkKey(anchor.getWorld(), centerX + x, centerZ + z);
+                boolean entityTicking = Math.max(Math.abs(x), Math.abs(z)) <= entityRadius;
+                Ticket ticket = new Ticket(chunk, entityTicking);
+                desired.add(ticket);
+                if (held.contains(ticket)) continue;
+                // Add before awaiting terrain so a chamber can start an idle region.
+                int count = references.getOrDefault(ticket, 0);
+                if (count == 0) folia.add(plugin, chunk.world, chunk.x, chunk.z, entityTicking);
+                references.put(ticket, count + 1);
+                held.add(ticket);
+            }
+        }
+        for (Iterator<Ticket> iterator = held.iterator(); iterator.hasNext();) {
+            Ticket ticket = iterator.next();
+            if (desired.contains(ticket)) continue;
+            release(ticket);
             iterator.remove();
         }
     }
 
     public synchronized void release(UUID id) {
-        Set<ChunkKey> area = areas.get(id);
+        Set<Ticket> area = areas.get(id);
         if (area == null) return;
-        for (Iterator<ChunkKey> iterator = area.iterator(); iterator.hasNext();) {
+        for (Iterator<Ticket> iterator = area.iterator(); iterator.hasNext();) {
             release(iterator.next());
             iterator.remove();
         }
         areas.remove(id);
     }
 
-    private void release(ChunkKey key) {
-        int count = references.get(key);
-        if (count > 1) references.put(key, count - 1);
+    private void release(Ticket ticket) {
+        int count = references.get(ticket);
+        if (count > 1) references.put(ticket, count - 1);
         else {
-            key.world.removePluginChunkTicket(key.x, key.z, plugin);
-            references.remove(key);
+            remove(ticket);
+            references.remove(ticket);
         }
     }
 
+    private void remove(Ticket ticket) {
+        ChunkKey chunk = ticket.chunk;
+        folia.remove(plugin, chunk.world, chunk.x, chunk.z, ticket.entityTicking);
+    }
+
     public synchronized int activeChunkCount() {
-        return references.size();
+        return (int) references.keySet().stream().map(Ticket::chunk).distinct().count();
     }
 
     public synchronized boolean isHeld(UUID id) {
@@ -73,7 +98,7 @@ public final class StasisChunkTickets {
 
     public synchronized void clear() {
         // Removal does not load chunks and is also valid during plugin shutdown.
-        for (ChunkKey key : references.keySet()) key.world.removePluginChunkTicket(key.x, key.z, plugin);
+        references.keySet().forEach(this::remove);
         references.clear();
         areas.clear();
     }

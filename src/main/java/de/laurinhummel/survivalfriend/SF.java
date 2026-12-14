@@ -196,6 +196,13 @@ public final class SF extends JavaPlugin {
             config.set("block-transformation", null);
             modified = true;
         }
+        if (config.contains("pearl-stasis.chunk-radius", true)) {
+            if (!config.contains("pearl-stasis.block-ticking-radius", true)) {
+                config.set("pearl-stasis.block-ticking-radius", config.getInt("pearl-stasis.chunk-radius", 1));
+            }
+            config.set("pearl-stasis.chunk-radius", null);
+            modified = true;
+        }
         for (String key : defaults.getKeys(true)) {
             if (!defaults.isConfigurationSection(key) && !config.contains(key, true)) {
                 modified = true;

@@ -1,3 +1,10 @@
+## Survival-Friend | 0.9.6-BETA
+
+- An extra stasis candidate remains a regular Folia ender pearl. Its owner gets a message explaining that Folia has no built-in stasis chamber support.
+- Bubble-column pearls retain their horizontal alignment so they can hold a tripwire at the edge of a block. A trapdoor or extended piston head can trigger the restored pearl on relog.
+- By default, the chamber chunk ticks entities and blocks, and its eight neighbors tick blocks. Set the radii with `pearl-stasis.entity-ticking-radius` and `pearl-stasis.block-ticking-radius`. Existing `chunk-radius` values become the block-ticking radius.
+- Saved stasis chambers survive the owner's death regardless of the ender pearl gamerule.
+
 ## Survival-Friend | 0.9.5-BETA
 
 - Closing a trapdoor onto a parked Ender pearl triggers the teleport. A pearl restored inside a closed trapdoor on login also triggers it.
