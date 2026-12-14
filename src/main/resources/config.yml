@@ -33,6 +33,15 @@ pearl-stasis:
   # Radius of ticking chunks around each chamber: 0 = 1 chunk, 1 = 3x3, 2 = 5x5.
   # Allowed range: 0-8. Overlapping chambers share their chunk tickets.
   chunk-radius: 1
+  # Maximum saved stasis chambers per player (minimum: 1).
+  max-chambers-per-player: 2
+  # Maximum unique chunks reserved across all stasis chambers server-wide (minimum: 1).
+  # Overlapping chunks count once.
+  max-chunks-total: 180
+  # Match Vanilla 1.21.2+ / Paper default: unload a player's stasis pearls on logout
+  # and restore them on login, releasing chunk tickets after the 40-tick vanilla timeout.
+  # Required for relog/logout teleporters.
+  unload-on-logout: true
   # Height above the anchor block's floor (0.0-0.99).
   dummy-height: 0.87
   detection:
@@ -55,6 +64,10 @@ trampling:
   mob: true
 spf:
   enable: true
+  # Protection duration in seconds after first portal contact (minimum: 1; 300 = 5 minutes).
+  protection-seconds: 300
+  # Maximum simultaneously protected mobs per portal (minimum: 1).
+  max-mobs-per-portal: 64
   # Prevent distance-based despawning for these mobs after their first portal contact.
   # This does not keep chunks loaded. Previously protected mobs keep their protection.
   # Use 'mobs: []' to protect no additional mobs. Apply edits with /menusf reload.

@@ -4,12 +4,12 @@ import de.laurinhummel.survivalfriend.SF;
 import de.laurinhummel.survivalfriend.commands.MenuSF;
 import de.laurinhummel.survivalfriend.compat.ServerPlatform;
 import de.laurinhummel.survivalfriend.managers.ConfigAccess;
-import de.laurinhummel.survivalfriend.managers.PermissionManager;
 import de.laurinhummel.survivalfriend.managers.StasisChunkTickets;
 import de.laurinhummel.survivalfriend.managers.StasisStore;
 import de.laurinhummel.survivalfriend.managers.StasisStore.Chamber;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -27,11 +27,13 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ItemMergeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.ItemStack;
@@ -39,39 +41,61 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 
 /** Persistent Folia stasis chambers, adapted from PearlStasisFix's placeholder approach. */
 public final class PearlStasis implements Listener, AutoCloseable {
+    private static final long LOGOUT_TICKET_TIMEOUT_TICKS = 40L;
     private static final int[][] HORIZONTAL_OFFSETS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    private record Settings(int radius, double height, boolean bubbles, int bubbleTicks, int touchTicks, Set<Material> mediums) { }
+    private static final GameRule<Boolean> VANISH_ON_DEATH_RULE = resolveVanishOnDeathRule();
+
+    private record Settings(int radius, double height, boolean bubbles, int bubbleTicks, int touchTicks,
+                            Set<Material> mediums, int maxChambersPerPlayer, int maxChunksTotal,
+                            boolean unloadOnLogout) { }
+    private record ChunkPos(String world, int x, int z) { }
 
     private final SF plugin;
+    private final BooleanSupplier foliaCheck;
     private volatile Settings settings;
     private final StasisStore store;
     private final StasisChunkTickets tickets;
     private final NamespacedKey chamberKey;
     private final Map<UUID, Chamber> chambers = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> ownerCounts = new HashMap<>();
+    private final Map<ChunkPos, Integer> reservedChunks = new HashMap<>();
     private final Map<UUID, Flight> flights = new ConcurrentHashMap<>();
     private final Map<UUID, ParkedPearl> active = new ConcurrentHashMap<>();
     private final Set<UUID> teleporting = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> quitting = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> ownerSessions = new ConcurrentHashMap<>();
     private volatile boolean running;
     private volatile boolean closed;
     private volatile long generation;
 
     public PearlStasis(SF plugin) {
+        this(plugin, ServerPlatform::isFolia);
+    }
+
+    public PearlStasis(SF plugin, BooleanSupplier foliaCheck) {
         this.plugin = plugin;
+        this.foliaCheck = foliaCheck;
         settings = loadSettings();
         chamberKey = new NamespacedKey(plugin, "pearl-stasis-chamber");
         store = new StasisStore(plugin);
         tickets = new StasisChunkTickets(plugin);
-        store.load().forEach(chamber -> chambers.put(chamber.id, chamber));
+        synchronized (store) {
+            store.load().forEach(chamber -> reserveChamberLocked(chamber, chamberChunks(chamber)));
+        }
     }
 
     private Settings loadSettings() {
@@ -89,18 +113,28 @@ public final class PearlStasis implements Listener, AutoCloseable {
                     Double.isFinite(height) ? Math.max(0, Math.min(0.99, height)) : 0.87,
                     config.getBoolean(path + "detection.bubble-columns", true),
                     Math.max(1, config.getInt(path + "detection.min-ticks-bubble-column", 2)),
-                    Math.max(1, config.getInt(path + "detection.min-ticks-touch-medium", 10)), Set.copyOf(mediums));
+                    Math.max(1, config.getInt(path + "detection.min-ticks-touch-medium", 10)),
+                    Set.copyOf(mediums),
+                    Math.max(1, config.getInt(path + "max-chambers-per-player", 2)),
+                    Math.max(1, config.getInt(path + "max-chunks-total", 180)),
+                    config.getBoolean(path + "unload-on-logout", true));
         });
     }
 
+    private boolean isFeatureEnabled() {
+        return foliaCheck.getAsBoolean() && ConfigAccess.read(plugin,
+                config -> config.getBoolean("enabled") && config.getBoolean(MenuSF.MenuItems.PEARL_STASIS.getPath()));
+    }
+
     public synchronized void refresh() {
-        boolean enabled = !closed && ServerPlatform.isFolia()
-                && PermissionManager.checkEnabled(MenuSF.MenuItems.PEARL_STASIS);
+        boolean enabled = !closed && isFeatureEnabled();
         if (running == enabled) return;
         running = enabled;
         generation++;
-        if (enabled) chambers.values().forEach(this::resume);
-        else {
+        if (enabled) {
+            quitting.clear();
+            chambers.values().stream().filter(this::shouldBeActive).forEach(this::resume);
+        } else {
             flights.clear();
             active.values().forEach(parked -> plugin.getTasks().execute(parked.item, () -> {
                 ParkedPearl current = active.get(parked.chamber.id);
@@ -129,8 +163,47 @@ public final class PearlStasis implements Listener, AutoCloseable {
     }
 
     private boolean enabled() {
-        return running && !closed && ServerPlatform.isFolia()
-                && PermissionManager.checkEnabled(MenuSF.MenuItems.PEARL_STASIS);
+        return running && !closed && isFeatureEnabled();
+    }
+
+    private boolean shouldBeActive(Chamber chamber) {
+        if (!enabled()) return false;
+        if (!settings.unloadOnLogout) return true;
+        return !quitting.contains(chamber.owner) && Bukkit.getPlayer(chamber.owner) != null;
+    }
+
+    private Set<ChunkPos> chamberChunks(Chamber chamber) {
+        Set<ChunkPos> chunks = new HashSet<>();
+        int centerChunkX = Location.locToBlock(chamber.x) >> 4;
+        int centerChunkZ = Location.locToBlock(chamber.z) >> 4;
+        for (int dx = -chamber.radius; dx <= chamber.radius; dx++) {
+            for (int dz = -chamber.radius; dz <= chamber.radius; dz++) {
+                chunks.add(new ChunkPos(chamber.world, centerChunkX + dx, centerChunkZ + dz));
+            }
+        }
+        return chunks;
+    }
+
+    private void reserveChamberLocked(Chamber chamber, Set<ChunkPos> chunks) {
+        chambers.put(chamber.id, chamber);
+        ownerCounts.merge(chamber.owner, 1, Integer::sum);
+        for (ChunkPos chunk : chunks) {
+            reservedChunks.merge(chunk, 1, Integer::sum);
+        }
+    }
+
+    private void unreserveChamberLocked(Chamber chamber, Set<ChunkPos> chunks) {
+        chambers.remove(chamber.id, chamber);
+        ownerCounts.computeIfPresent(chamber.owner, (owner, count) -> count > 1 ? count - 1 : null);
+        for (ChunkPos chunk : chunks) {
+            reservedChunks.computeIfPresent(chunk, (pos, count) -> count > 1 ? count - 1 : null);
+        }
+    }
+
+    private boolean saveChambers() {
+        synchronized (store) {
+            return store.save(chambers.values());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -215,16 +288,41 @@ public final class PearlStasis implements Listener, AutoCloseable {
 
         private boolean capture(Location location) {
             if (!enabled() || generation != session || flights.get(id) != this) return false;
+            Settings current = settings;
             Location anchor = new Location(location.getWorld(), location.getBlockX() + 0.5,
-                    location.getBlockY() + settings.height, location.getBlockZ() + 0.5);
-            Chamber chamber = new Chamber(id, owner, anchor, settings.radius);
+                    location.getBlockY() + current.height, location.getBlockZ() + 0.5);
+            Chamber chamber = new Chamber(id, owner, anchor, current.radius);
+            Set<ChunkPos> needed = chamberChunks(chamber);
+            String rejection = null;
             synchronized (store) {
-                if (chambers.putIfAbsent(id, chamber) != null) return false;
-                if (!store.save(chambers.values())) { chambers.remove(id, chamber); return false; }
+                if (!enabled() || generation != session || flights.get(id) != this || chambers.containsKey(id)) return false;
+                if (ownerCounts.getOrDefault(owner, 0) >= current.maxChambersPerPlayer) {
+                    rejection = "You have reached the maximum of " + current.maxChambersPerPlayer + " pearl stasis chambers.";
+                } else {
+                    int additional = 0;
+                    for (ChunkPos chunk : needed) {
+                        if (!reservedChunks.containsKey(chunk)) additional++;
+                    }
+                    if (reservedChunks.size() + additional > current.maxChunksTotal) {
+                        rejection = "The server's pearl stasis chunk limit has been reached.";
+                    } else {
+                        reserveChamberLocked(chamber, needed);
+                        if (!store.save(chambers.values())) {
+                            unreserveChamberLocked(chamber, needed);
+                            rejection = "Could not save your pearl stasis chamber.";
+                        }
+                    }
+                }
             }
             flights.remove(id, this);
+            if (rejection != null) {
+                String message = rejection;
+                Player player = Bukkit.getPlayer(owner);
+                if (player != null) plugin.getTasks().execute(player, () -> player.sendMessage(ChatColor.RED + message));
+                return false;
+            }
             pearl.remove();
-            resume(chamber);
+            if (shouldBeActive(chamber)) resume(chamber);
             return true;
         }
     }
@@ -253,14 +351,21 @@ public final class PearlStasis implements Listener, AutoCloseable {
     }
 
     private void resume(Chamber chamber) {
-        if (!enabled() || active.containsKey(chamber.id)) return;
+        if (!shouldBeActive(chamber) || active.containsKey(chamber.id)) return;
         World world = Bukkit.getWorld(chamber.world);
         if (world == null || chamber.y < world.getMinHeight() || chamber.y >= world.getMaxHeight()) return;
         Location anchor = chamber.location(world);
         long session = generation;
         tickets.acquire(chamber.id, anchor, chamber.radius);
         plugin.getTasks().at(anchor, () -> {
-            if (!enabled() || generation != session || chambers.get(chamber.id) != chamber || active.containsKey(chamber.id)) return;
+            if (!shouldBeActive(chamber) || generation != session || chambers.get(chamber.id) != chamber
+                    || active.containsKey(chamber.id)) {
+                if (generation == session && !active.containsKey(chamber.id)
+                        && (!shouldBeActive(chamber) || chambers.get(chamber.id) != chamber)) {
+                    tickets.release(chamber.id);
+                }
+                return;
+            }
             for (Entity entity : anchor.getChunk().getEntities()) {
                 if (entity instanceof Item item && chamber.id.equals(chamberId(item))) { attach(item, chamber); return; }
             }
@@ -268,6 +373,7 @@ public final class PearlStasis implements Listener, AutoCloseable {
             item.getPersistentDataContainer().set(chamberKey, PersistentDataType.STRING, chamber.id.toString());
             attach(item, chamber);
         }).exceptionally(error -> {
+            if (!active.containsKey(chamber.id)) tickets.release(chamber.id);
             plugin.getLogger().warning("Could not restore pearl stasis chamber " + chamber.id + ": " + error.getMessage());
             return null;
         });
@@ -282,6 +388,11 @@ public final class PearlStasis implements Listener, AutoCloseable {
     }
 
     private void attach(Item item, Chamber chamber) {
+        if (!shouldBeActive(chamber)) {
+            item.remove();
+            tickets.release(chamber.id);
+            return;
+        }
         ParkedPearl parked = new ParkedPearl(item, chamber, generation);
         ParkedPearl existing = active.putIfAbsent(chamber.id, parked);
         if (existing != null) { if (!existing.item.getUniqueId().equals(item.getUniqueId())) item.remove(); return; }
@@ -302,6 +413,7 @@ public final class PearlStasis implements Listener, AutoCloseable {
         private final Chamber chamber;
         private final Location anchor;
         private final long session;
+        private final boolean checkImmediately;
         private Set<Integer> previousCollisions;
         private volatile boolean pinning;
         private int age;
@@ -311,12 +423,18 @@ public final class PearlStasis implements Listener, AutoCloseable {
             this.chamber = chamber;
             this.anchor = chamber.location(item.getWorld());
             this.session = session;
+            Set<Integer> storedResting = chamber.restingCollisions;
+            this.checkImmediately = storedResting != null;
+            this.previousCollisions = storedResting == null ? null : new HashSet<>(storedResting);
         }
 
         private void schedule() { plugin.getTasks().later(item, this, () -> active.remove(chamber.id, this), 1L); }
 
         @Override public void run() {
-            if (!enabled() || session != generation || active.get(chamber.id) != this) return;
+            if (!shouldBeActive(chamber) || session != generation || active.get(chamber.id) != this) {
+                if (active.remove(chamber.id, this)) item.remove();
+                return;
+            }
             // Folia can run an entity task while its asynchronous teleport is in transit.
             // isValid() is temporarily false then; it does not mean the chamber was consumed.
             if (!item.isValid()) { schedule(); return; }
@@ -330,10 +448,21 @@ public final class PearlStasis implements Listener, AutoCloseable {
                 // Resume only after arrival, so the next task cannot abandon a pearl in transit.
                 return;
             }
-            if (++age >= 10 && age % 2 == 0 && plugin.getTasks().owns(anchor)) {
+            int minAge = checkImmediately ? 2 : 10;
+            if (++age >= minAge && age % 2 == 0 && plugin.getTasks().owns(anchor)) {
                 Set<Integer> collisions = collisions(anchor);
-                if (previousCollisions != null && !previousCollisions.containsAll(collisions)) trigger(chamber);
-                previousCollisions = collisions;
+                if (previousCollisions == null) {
+                    previousCollisions = collisions;
+                    synchronized (store) {
+                        if (chambers.get(chamber.id) == chamber && chamber.restingCollisions == null) {
+                            chamber.restingCollisions = Set.copyOf(collisions);
+                            store.save(chambers.values());
+                        }
+                    }
+                } else {
+                    if (!previousCollisions.containsAll(collisions)) trigger(chamber);
+                    previousCollisions = collisions;
+                }
             }
             schedule();
         }
@@ -354,12 +483,14 @@ public final class PearlStasis implements Listener, AutoCloseable {
 
     private void trigger(Chamber chamber) {
         if (!enabled() || chambers.get(chamber.id) != chamber || !teleporting.add(chamber.id)) return;
-        chamber.pending = true;
-        store.save(chambers.values());
+        synchronized (store) {
+            chamber.pending = true;
+            store.save(chambers.values());
+        }
         Player owner = Bukkit.getPlayer(chamber.owner);
-        if (owner == null) { teleporting.remove(chamber.id); return; }
+        if (owner == null || quitting.contains(chamber.owner)) { teleporting.remove(chamber.id); return; }
         plugin.getTasks().execute(owner, () -> {
-            if (!enabled() || !owner.isOnline() || chambers.get(chamber.id) != chamber) {
+            if (!enabled() || !owner.isOnline() || quitting.contains(chamber.owner) || chambers.get(chamber.id) != chamber) {
                 teleporting.remove(chamber.id);
                 return;
             }
@@ -371,8 +502,11 @@ public final class PearlStasis implements Listener, AutoCloseable {
             plugin.getTasks().teleport(owner, destination).whenComplete((success, error) -> {
                 if (Boolean.TRUE.equals(success)) consume(chamber);
                 else {
-                    chamber.pending = false;
-                    store.save(chambers.values());
+                    synchronized (store) {
+                        chamber.pending = false;
+                        store.save(chambers.values());
+                    }
+                    if (shouldBeActive(chamber)) resume(chamber);
                     plugin.getTasks().execute(owner, () -> owner.sendMessage(ChatColor.RED
                             + "The stasis teleport failed. Your pearl is still available."));
                 }
@@ -383,7 +517,8 @@ public final class PearlStasis implements Listener, AutoCloseable {
 
     private void consume(Chamber chamber) {
         synchronized (store) {
-            if (!chambers.remove(chamber.id, chamber)) return;
+            if (chambers.get(chamber.id) != chamber) return;
+            unreserveChamberLocked(chamber, chamberChunks(chamber));
             store.save(chambers.values());
         }
         ParkedPearl parked = active.remove(chamber.id);
@@ -430,14 +565,59 @@ public final class PearlStasis implements Listener, AutoCloseable {
         if (chamberId(event.getEntity()) != null || chamberId(event.getTarget()) != null) event.setCancelled(true);
     }
 
-    @EventHandler public void onJoin(PlayerJoinEvent event) {
-        if (!enabled()) return;
+    @EventHandler public void onQuit(PlayerQuitEvent event) {
+        if (!enabled() || !settings.unloadOnLogout) return;
         UUID owner = event.getPlayer().getUniqueId();
-        chambers.values().stream().filter(chamber -> chamber.pending && chamber.owner.equals(owner)).forEach(this::trigger);
+        quitting.add(owner);
+        long token = ownerSessions.merge(owner, 1L, Long::sum);
+        long currentGen = generation;
+        for (Chamber chamber : chambers.values()) {
+            if (!chamber.owner.equals(owner)) continue;
+            ParkedPearl parked = active.remove(chamber.id);
+            if (parked != null) plugin.getTasks().execute(parked.item, parked.item::remove);
+            World world = Bukkit.getWorld(chamber.world);
+            if (world == null) {
+                tickets.release(chamber.id);
+                continue;
+            }
+            plugin.getTasks().later(chamber.location(world), () -> {
+                if (closed || generation != currentGen || ownerSessions.getOrDefault(owner, 0L) != token
+                        || active.containsKey(chamber.id) || shouldBeActive(chamber)) return;
+                tickets.release(chamber.id);
+            }, LOGOUT_TICKET_TIMEOUT_TICKS);
+        }
+    }
+
+    @EventHandler public void onJoin(PlayerJoinEvent event) {
+        UUID owner = event.getPlayer().getUniqueId();
+        quitting.remove(owner);
+        ownerSessions.merge(owner, 1L, Long::sum);
+        if (!enabled()) return;
+        for (Chamber chamber : chambers.values()) {
+            if (!chamber.owner.equals(owner)) continue;
+            if (chamber.pending) trigger(chamber);
+            else resume(chamber);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        if (!enabled()) return;
+        Player player = event.getEntity();
+        if (!shouldPearlsVanishOnDeath(player.getWorld())) return;
+        UUID owner = player.getUniqueId();
+        List<Chamber> owned = new ArrayList<>();
+        for (Chamber chamber : chambers.values()) {
+            if (chamber.owner.equals(owner)) owned.add(chamber);
+        }
+        owned.forEach(this::consume);
     }
 
     @EventHandler public void onWorldLoad(WorldLoadEvent event) {
-        if (enabled()) chambers.values().stream().filter(chamber -> chamber.world.equals(event.getWorld().getName())).forEach(this::resume);
+        if (!enabled()) return;
+        chambers.values().stream()
+                .filter(chamber -> chamber.world.equals(event.getWorld().getName()) && shouldBeActive(chamber))
+                .forEach(this::resume);
     }
 
     @EventHandler public void onEntitiesLoad(EntitiesLoadEvent event) {
@@ -446,10 +626,49 @@ public final class PearlStasis implements Listener, AutoCloseable {
             if (id == null || !(entity instanceof Item item)) continue;
             plugin.getTasks().execute(item, () -> {
                 Chamber chamber = chambers.get(id);
-                if (!enabled() || chamber == null) item.remove();
+                if (chamber == null || !shouldBeActive(chamber)) item.remove();
                 else attach(item, chamber);
             });
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static GameRule<Boolean> resolveVanishOnDeathRule() {
+        try {
+            Object rule = GameRule.class.getField("ENDER_PEARLS_VANISH_ON_DEATH").get(null);
+            if (rule instanceof GameRule<?>) return (GameRule<Boolean>) rule;
+        } catch (ReflectiveOperationException ignored) { }
+        for (String name : new String[]{"ender_pearls_vanish_on_death", "enderPearlsVanishOnDeath"}) {
+            GameRule<?> rule = GameRule.getByName(name);
+            if (rule != null && rule.getType() == Boolean.class) return (GameRule<Boolean>) rule;
+        }
+        return null;
+    }
+
+    private static boolean shouldPearlsVanishOnDeath(World world) {
+        if (VANISH_ON_DEATH_RULE == null) return true;
+        Boolean value = world.getGameRuleValue(VANISH_ON_DEATH_RULE);
+        return value == null || value;
+    }
+
+    int reservedChunkCount() {
+        synchronized (store) {
+            return reservedChunks.size();
+        }
+    }
+
+    int chamberCount(UUID owner) {
+        synchronized (store) {
+            return ownerCounts.getOrDefault(owner, 0);
+        }
+    }
+
+    int activeTicketChunkCount() {
+        return tickets.activeChunkCount();
+    }
+
+    boolean hasActivePlaceholder(UUID chamberId) {
+        return active.containsKey(chamberId);
     }
 
     @Override public synchronized void close() {
@@ -459,6 +678,6 @@ public final class PearlStasis implements Listener, AutoCloseable {
         flights.clear();
         active.clear();
         tickets.clear();
-        store.save(chambers.values());
+        saveChambers();
     }
 }

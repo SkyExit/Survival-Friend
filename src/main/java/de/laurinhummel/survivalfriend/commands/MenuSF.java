@@ -188,7 +188,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
             menu.setItem(PEARL_STASIS.position, createItem(Material.ENDER_EYE, "PEARL STASIS FIX", false,
                     ChatColor.AQUA + "Restore Ender pearl stasis chambers",
                     ChatColor.GRAY + "Supports bubble columns and honey chambers",
-                    ChatColor.GRAY + "Keeps chamber chunks loaded while enabled",
+                    ChatColor.GRAY + "Keeps online players' chamber chunks loaded",
                     ChatColor.GRAY + "Folia only; saved chambers survive restarts",
                     ChatColor.GRAY + "Status: " + getStatus(PEARL_STASIS.path)));
         }
@@ -271,10 +271,10 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         final ItemStack clickedItem = e.getCurrentItem();
         if (clickedItem == null || clickedItem.getType().isAir()) return;
 
-        MenuClickManager clickManager = new MenuClickManager(e.getRawSlot());
-            clickManager.updateConfig();
-
         Player p = (Player) e.getWhoClicked();
+        MenuClickManager clickManager = new MenuClickManager(e.getRawSlot());
+        clickManager.updateConfig(p);
+
         SF.getPlugin().getTasks().later(p, () -> {
             if (p.isOnline() && ServerApi.topInventory(p.getOpenInventory()).equals(menu)) p.performCommand("menusf");
         });

@@ -1,3 +1,18 @@
+## Survival-Friend | 0.9.4-BETA
+- A chamber with the default pearl-stasis.chunk-radius: 1 holds 9 chunks directly. The square covers the chamber's chunk and its eight neighbors. Radius 0 holds 1 chunk, radius 2 holds 25, and the general count is (2r + 1)². A radius change applies to new chambers. Saved chambers keep their original radius.
+- On Folia 26.3, the default tickets give an isolated chamber 49 fully loaded chunks (7 × 7). The 9 inner chunks tick entities, the 16 chunks in the next ring tick blocks, and the 24 chunks in the outer ring are loaded without ticking. The plugin's budget counts direct ticket positions.
+- New chambers are limited to 2 saved chambers per player and 180 unique chunks reserved server-wide by default. Change these limits with pearl-stasis.max-chambers-per-player and pearl-stasis.max-chunks-total. Overlapping chambers in the same world share tickets and count their common chunks once. Offline chambers still reserve their area. Existing chambers are retained on update or when the limits are lowered, and still count toward the limits.
+- A player receives a message if a limit is reached or the chamber cannot be saved. In either case, the pearl continues its normal flight. A failed save also frees the reservation.
+- With pearl-stasis.unload-on-logout: true (the default), a player's pearl placeholders are removed on logout. Their chunk tickets are released after 40 server ticks (about two seconds at 20 TPS), and saved chambers are restored on login. This supports relog and logout teleporters. Set the option to false to keep chambers active for offline owners. Shared tickets stay in place while another active chamber needs them.
+- Player deaths now respect the world's ender-pearl death gamerule. When the rule is enabled, the player's saved chambers are removed and their chunk reservations are released. On versions without the rule, chambers are removed on death.
+- Chambers save the blocks the pearl was already touching, so a new obstruction can still trigger a restored chamber after a login or restart. A trigger queued while its owner is offline is retried when they log in. Failed teleports keep the chamber available. Successful teleports consume it and free its reservation.
+  Portal farms
+- Selected mobs are protected from distance-based despawning for 5 minutes after their first portal contact. Each portal can protect 64 mobs at once by default. Change the duration with spf.protection-seconds and the cap with spf.max-mobs-per-portal.
+- Repeated portal contact neither extends the timer nor reapplies expired protection. The expiry is stored on the mob, checked when it loads again, and restores normal distance-based despawning when the protection expires. Mobs that were already persistent keep their persistence. Portal farms still require ticking chunks.
+  Configuration and admin menu
+- Changes made through /menusf, including the main switch, take effect after config.yml has been saved. If the save fails, the previous value stays active and the operator sees an error in chat.
+- Upgrading adds the new defaults to existing configurations. /menusf reload keeps the previous settings if it cannot parse the files or save a required change. The new portal-farm and pearl-stasis limits accept integers of at least 1.
+
 ## Survival-Friend | 0.9.3-BETA
 
 - **Quartz Uncrafting** converts one quartz block or quartz pillar into four nether quartz. Operators can toggle it live with the Quartz item in `/menusf`.

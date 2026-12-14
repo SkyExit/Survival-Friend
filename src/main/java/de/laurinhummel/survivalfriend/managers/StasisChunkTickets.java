@@ -57,6 +57,14 @@ public final class StasisChunkTickets {
         });
     }
 
+    public synchronized int activeChunkCount() {
+        return references.size();
+    }
+
+    public synchronized boolean isHeld(UUID id) {
+        return areas.containsKey(id);
+    }
+
     public synchronized void clear() {
         // Removal does not load chunks and is also valid during plugin shutdown.
         for (ChunkKey key : references.keySet()) key.world.removePluginChunkTicket(key.x, key.z, plugin);
