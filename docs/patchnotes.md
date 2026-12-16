@@ -1,3 +1,11 @@
+## Survival-Friend | 0.9.7-BETA
+
+- Added dedicated Canvas detection (`ServerPlatform.CANVAS`) so SurvivalFriend distinguishes Canvas from plain Folia while keeping Paper exploit status checks enabled.
+- Verified natively on Canvas 26.3 that vanilla/Paper Ender pearl stasis chambers (including chunk loading, bubble columns, tripwires, trapdoor triggers, logout/rejoin persistence, full server restarts, and `enderPearlsVanishOnDeath`) and End portal gravity block duplication (vertical fence and ground-contact sideways entries via `allow-unsafe-end-portal-teleportation`) work natively.
+- Automatically disables `gravity-duplication.enable` and `pearl-stasis.enable` on Canvas (on startup and `/menusf reload`) with an explanatory log message, omits registering both workaround listeners, and hides slots 44 and 52 in `/menusf`.
+- Updated the Paper Exploit Settings Comparator lore in `/menusf` to explain Canvas's native gravity duplication behavior when `allow-unsafe-end-portal-teleportation` is enabled.
+- Audited all remaining survival features on Canvas 26.3 with `region-scheduler.guard-severity: "THROW"`.
+
 ## Survival-Friend | 0.9.6-BETA
 
 - An extra stasis candidate remains a regular Folia ender pearl. Its owner gets a message explaining that Folia has no built-in stasis chamber support.

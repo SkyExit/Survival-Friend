@@ -1,6 +1,6 @@
-# SurvivalFriend v0.9.3-BETA
+# SurvivalFriend v0.9.7-BETA
 
-A survival server plugin for Spigot, Paper and Folia. Build with JDK 25 and Maven;
+A survival server plugin for Spigot, Paper, Folia and Canvas. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
 classes. Use the Java version required by your Minecraft server.
 
@@ -79,10 +79,12 @@ classes. Use the Java version required by your Minecraft server.
 - **Gravity duplication (Folia only):** Restore gravity block duplication at End
   portals. Toggle the Sand item directly above the bottom-right corner of the
   admin menu (slot 44). Disabled by default; changes take effect immediately and
-  are saved as `gravity-duplication.enable`. On Paper and Spigot, the setting is
-  automatically reset to `false` and saved at startup, including after switching
-  from Folia. The feature cannot be enabled or run there. The plugin's main switch
-  also disables it.
+  are saved as `gravity-duplication.enable`. On Canvas (which handles End portal
+  gravity duplication natively when `allow-unsafe-end-portal-teleportation` is
+  enabled), Paper and Spigot, the setting is automatically reset to `false`,
+  hidden from `/menusf`, and saved at startup or reload, including after
+  switching engines. The feature cannot be enabled or run there. The plugin's
+  main switch also disables it.
   Sideways entries that break into items are supported. Temporary copies stay
   inside the portal until Folia completes the actual dimension change; only then
   are their momentum and gravity restored. Temporary invalidity during an
@@ -90,9 +92,10 @@ classes. Use the Java version required by your Minecraft server.
   the falling block's edges and diagonal motion. Blocked transfers are cleaned up.
 - **Pearl stasis fix (Folia only):** Restore Ender pearl stasis chambers using
   persistent pearl placeholders. Toggle the Eye of Ender in slot 52, directly
-  left of the bottom-right corner. Disabled by default; on Paper and Spigot,
-  `pearl-stasis.enable` is automatically reset to `false` and saved at startup.
-  The feature cannot be enabled or run there. Upward bubble columns and honey
+  left of the bottom-right corner. Disabled by default; on Canvas (which
+  implements persistent Ender pearl stasis chambers natively), Paper and Spigot,
+  `pearl-stasis.enable` is automatically reset to `false`, hidden from `/menusf`,
+  and saved at startup or reload. The feature cannot be enabled or run there. Upward bubble columns and honey
   chambers are supported; ordinary water and downward bubble columns do not arm
   pearls. Saved chambers survive the owner's death, disconnects, server restarts
   and disabling the feature. A closed trapdoor or extended piston head that
@@ -125,14 +128,14 @@ classes. Use the Java version required by your Minecraft server.
   [Tripwire relog design](https://www.reddit.com/r/technicalminecraft/comments/1fvba1c/a_simple_and_compact_relog_teleporter_with/)
 - **Paper exploit status:** The Comparator in the bottom-right corner (slot 53)
   shows the four loaded Paper settings below, green for enabled and red for
-  disabled. Available on Paper and Folia; clicking refreshes the display.
+  disabled. Available on Paper, Folia and Canvas; clicking refreshes the display.
 
 | Setting under `unsupported-settings` | Mechanic |
 | --- | --- |
 | `allow-piston-duplication` | TNT, carpet and rail duplication |
 | `allow-headless-pistons` | Headless piston mechanics |
 | `allow-permanent-block-break-exploits` | Bedrock and End portal frame breaking |
-| `allow-unsafe-end-portal-teleportation` | End portal exploits; alone, this does not fix sand duplication on Folia |
+| `allow-unsafe-end-portal-teleportation` | End portal exploits; fixes sand duplication on Canvas (alone, does not fix it on plain Folia) |
 
 These are Paper's settings in `config/paper-global.yml`. The display reads the
 active configuration, including when a custom configuration directory is used.
@@ -142,15 +145,15 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.3-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.7-BETA.jar` into your
 server's `plugins` folder. Start the server to create `config.yml` and
 `rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
 missing defaults are added automatically.
 
-Switching from Folia to Paper or Spigot permanently disables both Folia-only
-features in the saved configuration. Switching back to Folia requires enabling
-them again in `/menusf`. Saved pearl chamber data is preserved but remains
-inactive until Pearl Stasis is enabled on Folia.
+Switching from Folia to Canvas, Paper or Spigot permanently disables both Folia-only
+features in the saved configuration and hides them in `/menusf`. Switching back
+to plain Folia requires enabling them again in `/menusf`. Saved pearl chamber
+data is preserved but remains inactive until Pearl Stasis is enabled on plain Folia.
 
 Use `/menusf reload` after editing `config.yml` or `rules.yml`. The console and users with
 `survivalfriend.reload` (operators by default) can reload even while the plugin's

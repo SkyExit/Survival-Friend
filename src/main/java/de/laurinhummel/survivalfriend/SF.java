@@ -225,7 +225,10 @@ public final class SF extends JavaPlugin {
         for (MenuSF.MenuItems item : MenuSF.MenuItems.values()) {
             if (!item.isAvailable() && config.getBoolean(item.getPath())) {
                 config.set(item.getPath(), false);
-                getLogger().info("Disabled " + item.getPath() + ": this feature requires Folia.");
+                String reason = ServerPlatform.isCanvas()
+                        ? "Canvas handles this natively; the Folia workaround is not needed."
+                        : "this feature requires Folia.";
+                getLogger().info("Disabled " + item.getPath() + ": " + reason);
                 modified = true;
             }
         }

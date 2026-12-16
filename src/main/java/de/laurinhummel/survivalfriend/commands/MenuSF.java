@@ -238,8 +238,13 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
             lore.add(ChatColor.GRAY + setting.getDescription());
         }
         lore.add("");
-        lore.add(ChatColor.YELLOW + "Unsafe End portal teleportation alone");
-        lore.add(ChatColor.YELLOW + "does not fix sand duplication on Folia.");
+        if (ServerPlatform.isCanvas()) {
+            lore.add(ChatColor.AQUA + "Canvas handles End portal gravity duping natively");
+            lore.add(ChatColor.AQUA + "when unsafe End portal teleportation is enabled.");
+        } else {
+            lore.add(ChatColor.YELLOW + "Unsafe End portal teleportation alone");
+            lore.add(ChatColor.YELLOW + "does not fix sand duplication on Folia.");
+        }
         lore.add(ChatColor.GRAY + "Active values; restart after config changes.");
         lore.add(ChatColor.GRAY + "Click to refresh this status display.");
         return lore.toArray(String[]::new);

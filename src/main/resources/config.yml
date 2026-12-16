@@ -21,14 +21,16 @@ beacon-range-extender:
   # Already granted effects expire naturally when disabled or out of range.
   range: 100
 gravity-duplication:
-  # Restore gravity block duplication at End portals on Folia only.
-  # Reset to false on Paper and Spigot startup, including after switching engines.
-  # Can be toggled immediately in the admin menu on Folia.
+  # Restore gravity block duplication at End portals on plain Folia only.
+  # Canvas handles End portal gravity duplication natively (via unsafe End portal teleportation),
+  # so this workaround is automatically reset to false and hidden on Canvas, Paper and Spigot.
+  # Can be toggled immediately in the admin menu on plain Folia.
   enable: false
 pearl-stasis:
-  # Restore Ender pearl stasis chambers on Folia only.
-  # Reset to false on Paper and Spigot startup, including after switching engines.
-  # The menu switch takes effect immediately. Use /menusf reload after file edits.
+  # Restore Ender pearl stasis chambers on plain Folia only.
+  # Canvas handles persistent Ender pearl stasis natively, so this workaround is
+  # automatically reset to false and hidden on Canvas, Paper and Spigot.
+  # The menu switch takes effect immediately on Folia. Use /menusf reload after file edits.
   enable: false
   # Entity and block ticking radius (0-8). 0 ticks entities in the chamber chunk only.
   entity-ticking-radius: 0
