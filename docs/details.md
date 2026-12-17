@@ -16,6 +16,7 @@ Enhance your SMP with configurable survival features for **Spigot, Paper, Folia 
 - **Require players to accept your server rules**
 - **Turn concrete powder into concrete or stained glass with separate toggles**
 - **Craft quartz blocks and quartz pillars back into nether quartz**
+- **Craft light blocks from torches and glass panes**
 - **Extend the range of active beacons**
 - **Restore gravity block duplication on Folia**
 - **Restore persistent Ender pearl stasis chambers on Folia**
@@ -57,6 +58,8 @@ Enhance your SMP with configurable survival features for **Spigot, Paper, Folia 
 - **Oven Glass** lets you smelt concrete powder in a normal furnace to obtain matching stained glass, one block per powder, using normal fuel and cooking time. All 16 colors are supported. This feature is **enabled by default** and can be toggled independently through the Furnace item in `/menusf`.
 
 - **Quartz Uncrafting** converts one quartz block or quartz pillar into four nether quartz in a crafting grid. It is **disabled by default**. Toggle the Quartz item in `/menusf` to apply the change immediately.
+
+- **Craftable Light Blocks** lets players craft one light block by placing a torch in the center and four glass panes around it in a cross. Use the Light item in `/menusf` to choose disabled (default), operators only, or all players. Automated Crafters work in all-players mode. The same options are available through `craftable-light-blocks.access` and `/menusf reload`.
 
 - **Beacon Range Extender** extends the effects of active beacons in loaded chunks. Set `beacon-range-extender.range` to **50–1,000 blocks** (default **100**). The square area extends that far horizontally and below the beacon, and up to the world ceiling above it. The beacon uses its selected effects and effect levels. This feature is **disabled by default** and can be toggled through the Beacon item in `/menusf`.
 

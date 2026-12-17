@@ -2,6 +2,7 @@ package de.laurinhummel.survivalfriend.compat;
 
 import org.bukkit.attribute.Attribute;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Event;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
@@ -15,7 +16,8 @@ public final class ServerApi {
     public static final Attribute MAX_HEALTH = constant(Attribute.class, "MAX_HEALTH", "GENERIC_MAX_HEALTH");
     public static final PotionEffectType RESISTANCE = constant(PotionEffectType.class, "RESISTANCE", "DAMAGE_RESISTANCE");
     public static final Enchantment POWER = constant(Enchantment.class, "POWER", "ARROW_DAMAGE");
-    private static final Method TOP_INVENTORY = topInventoryMethod();
+    private static final Method TOP_INVENTORY = inventoryViewMethod("getTopInventory");
+    private static final Method VIEWER = inventoryViewMethod("getPlayer");
 
     private ServerApi() { }
 
@@ -28,19 +30,29 @@ public final class ServerApi {
         throw new IllegalStateException("Missing Bukkit constant: " + type.getName());
     }
 
-    private static Method topInventoryMethod() {
-        try { return InventoryView.class.getMethod("getTopInventory"); }
+    private static Method inventoryViewMethod(String name) {
+        try { return InventoryView.class.getMethod(name); }
         catch (NoSuchMethodException e) { throw new IllegalStateException("Missing InventoryView API", e); }
     }
 
     // InventoryView was an abstract class in 1.19.4 and is now an interface.
     // Reflection avoids emitting an invokevirtual/invokeinterface tied to one API version.
     public static Inventory topInventory(InventoryView view) {
-        try { return (Inventory) TOP_INVENTORY.invoke(view); }
+        return readInventoryView(TOP_INVENTORY, view, Inventory.class);
+    }
+
+    public static HumanEntity viewer(InventoryView view) {
+        return readInventoryView(VIEWER, view, HumanEntity.class);
+    }
+
+    private static <T> T readInventoryView(Method method, InventoryView view, Class<T> type) {
+        try { return type.cast(method.invoke(view)); }
         catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException cause) throw cause;
-            throw new IllegalStateException("Cannot read top inventory", e.getCause());
-        } catch (IllegalAccessException e) { throw new IllegalStateException("Cannot read top inventory", e); }
+            throw new IllegalStateException("Cannot call InventoryView." + method.getName(), e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot call InventoryView." + method.getName(), e);
+        }
     }
 
     public static Class<? extends Event> mountEventType() {

@@ -1,3 +1,7 @@
+## Survival-Friend | 0.9.8-BETA
+
+- **Craftable Light Blocks** adds a recipe for one light block using a torch and four glass panes arranged in a cross. Choose disabled (default), operators only, or all players in `/menusf`. Automated Crafters work in all-players mode.
+
 ## Survival-Friend | 0.9.7-BETA
 
 - Added dedicated Canvas detection (`ServerPlatform.CANVAS`) so SurvivalFriend distinguishes Canvas from plain Folia while keeping Paper exploit status checks enabled.

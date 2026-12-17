@@ -59,6 +59,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         CAULDRON_CONCRETE(37, "cauldron-concrete.enable"),
         OVEN_GLASS(38, "oven-glass.enable"),
         QUARTZ_UNCRAFTING(39, "quartz-uncrafting.enable"),
+        CRAFTABLE_LIGHT_BLOCKS(41, "craftable-light-blocks.access"),
         BEACON_RANGE_EXTENDER(42, "beacon-range-extender.enable"),
         GRAVITY_DUPLICATION(44, "gravity-duplication.enable"),
         PEARL_STASIS(52, "pearl-stasis.enable");
@@ -175,6 +176,9 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         menu.setItem(QUARTZ_UNCRAFTING.position, createItem(Material.QUARTZ, "QUARTZ UNCRAFTING", false,
                 ChatColor.AQUA + "Craft one quartz block or quartz pillar into 4 nether quartz",
                 ChatColor.GRAY + "Status: " + getStatus(QUARTZ_UNCRAFTING.path)));
+        menu.setItem(CRAFTABLE_LIGHT_BLOCKS.position, createItem(Material.LIGHT, "CRAFTABLE LIGHT BLOCKS", false,
+                ChatColor.AQUA + "Surround a torch with 4 glass panes to craft one light block",
+                ChatColor.GRAY + "Status: " + getStatus(CRAFTABLE_LIGHT_BLOCKS.path, "alle", "Admin only", "Aus")));
         menu.setItem(BEACON_RANGE_EXTENDER.position, createItem(Material.BEACON, "BEACON RANGE EXTENDER", false,
                 ChatColor.AQUA + "Extend active beacons to " + ConfigAccess.integer(SF.getPlugin(), "beacon-range-extender.range") + " blocks",
                 ChatColor.GRAY + "Loaded beacons only; does not keep chunks loaded",
@@ -218,10 +222,14 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
     }
 
     private String getStatus(String type) {
+        return getStatus(type, "ENABLED", "ADMINS ONLY", "DISABLED");
+    }
+
+    private String getStatus(String type, String everyone, String adminsOnly, String disabled) {
         return ConfigAccess.read(SF.getPlugin(), config -> {
-            if(config.getBoolean(type) || config.getInt(type) == 1) return ChatColor.GREEN + "ENABLED";
-            if(config.getInt(type) == 2) return ChatColor.YELLOW + "ADMINS ONLY";
-            return ChatColor.RED + "DISABLED";
+            if (config.getBoolean(type) || config.getInt(type) == 1) return ChatColor.GREEN + everyone;
+            if (config.getInt(type) == 2) return ChatColor.YELLOW + adminsOnly;
+            return ChatColor.RED + disabled;
         });
     }
 

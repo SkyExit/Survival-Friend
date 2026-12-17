@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.7-BETA
+# SurvivalFriend v0.9.8-BETA
 
 A survival server plugin for Spigot, Paper, Folia and Canvas. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -63,6 +63,12 @@ classes. Use the Java version required by your Minecraft server.
   nether quartz in a crafting grid. It starts disabled. Operators can toggle
   it immediately with the Quartz item in `/menusf` or set `quartz-uncrafting.enable`
   and run `/menusf reload`.
+- **Craftable Light Blocks** adds a recipe for one light block. Put a torch in
+  the center of the crafting grid and a glass pane above, below, left and right
+  of it. Operators can use the Light item in `/menusf` to choose disabled
+  (the default), operators only, or all players. The all-players option also
+  allows automated Crafters. Set `craftable-light-blocks.access` to `3`, `2`,
+  or `1` respectively and run `/menusf reload` to apply file edits.
 - **Beacon Range Extender:** Disabled by default; toggle the Beacon in slot 42
   or set `beacon-range-extender.enable`. Configure `beacon-range-extender.range`
   (default 100, allowed 50–1000 blocks) and apply file edits with `/menusf reload`.
@@ -145,7 +151,7 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.7-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.8-BETA.jar` into your
 server's `plugins` folder. Start the server to create `config.yml` and
 `rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
 missing defaults are added automatically.

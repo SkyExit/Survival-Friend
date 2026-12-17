@@ -12,6 +12,11 @@ quartz-uncrafting:
   # Craft one quartz block or quartz pillar into four nether quartz.
   # Toggle immediately in /menusf or apply file edits with /menusf reload.
   enable: false
+craftable-light-blocks:
+  # Craft one light block with a torch in the center and four glass panes in a cross.
+  # 1 = all players and automated Crafters, 2 = operators only, 3 = disabled.
+  # Change in /menusf or apply file edits with /menusf reload.
+  access: 3
 beacon-range-extender:
   # Extend active, loaded beacons without keeping chunks loaded.
   enable: false

@@ -33,7 +33,7 @@ public final class SF extends JavaPlugin {
     private ServerTasks tasks;
     private PearlStasis pearlStasis;
     private BlockTransformation blockTransformation;
-    private QuartzUncrafting quartzUncrafting;
+    private CraftingRecipes craftingRecipes;
     private BeaconRangeExtender beaconRangeExtender;
     private SoloPortalFarm soloPortalFarm;
     private PlayerSitting playerSitting;
@@ -84,8 +84,8 @@ public final class SF extends JavaPlugin {
         blockTransformation = new BlockTransformation(this);
         pluginManager.registerEvents(blockTransformation, this);
         blockTransformation.start();
-        quartzUncrafting = new QuartzUncrafting(this);
-        quartzUncrafting.start(pluginManager);
+        craftingRecipes = new CraftingRecipes(this);
+        craftingRecipes.start(pluginManager);
         if (ServerPlatform.isFolia()) {
             pluginManager.registerEvents(new GravityDuplication(this), this);
             pearlStasis = new PearlStasis(this);
@@ -203,6 +203,23 @@ public final class SF extends JavaPlugin {
             config.set("pearl-stasis.chunk-radius", null);
             modified = true;
         }
+        String lightAccess = MenuSF.MenuItems.CRAFTABLE_LIGHT_BLOCKS.getPath();
+        String legacyLightSwitch = "craftable-light-blocks.enable";
+        if (config.contains(legacyLightSwitch, true)) {
+            if (!config.contains(lightAccess, true)) {
+                config.set(lightAccess, config.getBoolean(legacyLightSwitch) ? 1 : 3);
+            }
+            config.set(legacyLightSwitch, null);
+            modified = true;
+        }
+        if (config.contains(lightAccess, true)) {
+            int access = config.getInt(lightAccess);
+            if (!config.isInt(lightAccess) || access < 1 || access > 3) {
+                getLogger().warning(lightAccess + " must be 1, 2 or 3; using 3");
+                config.set(lightAccess, 3);
+                modified = true;
+            }
+        }
         for (String key : defaults.getKeys(true)) {
             if (!defaults.isConfigurationSection(key) && !config.contains(key, true)) {
                 modified = true;
@@ -277,7 +294,7 @@ public final class SF extends JavaPlugin {
     public void onDisable() {
         if (beaconRangeExtender != null) beaconRangeExtender.close();
         if (blockTransformation != null) blockTransformation.close();
-        if (quartzUncrafting != null) quartzUncrafting.close();
+        if (craftingRecipes != null) craftingRecipes.close();
         if (soloPortalFarm != null) soloPortalFarm.close();
         if (pearlStasis != null) pearlStasis.close();
         if (playerSitting != null) playerSitting.close();
