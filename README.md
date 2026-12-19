@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.8-BETA
+# SurvivalFriend v0.9.9-BETA
 
 A survival server plugin for Spigot, Paper, Folia and Canvas. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -69,6 +69,17 @@ classes. Use the Java version required by your Minecraft server.
   (the default), operators only, or all players. The all-players option also
   allows automated Crafters. Set `craftable-light-blocks.access` to `3`, `2`,
   or `1` respectively and run `/menusf reload` to apply file edits.
+- **Sapling Droprate:** Disabled by default. Toggle the Oak Sapling in slot 23
+  of `/menusf` or set `sapling-droprate.enable`. Edit each tree's absolute base
+  drop chance under `sapling-droprate.rates` from 0% to 100%, including fractional
+  percentages. Changes apply immediately after `/menusf reload`. Vanilla defaults
+  are 5% for most trees (including azaleas and all three colors of poplar), 2.5%
+  for jungle and 0% for direct mangrove propagule drops from leaves. Fortune
+  scales the configured chance proportionally, capped at 100%; mangrove has no
+  vanilla Fortune bonus. Normal leaf breaking and natural decay use these rates.
+  Shears, Silk Touch, creative mode, explosions and separately growing mangrove
+  propagules follow their usual mechanics. Apples and sticks retain their normal
+  loot tables. [Vanilla drop chances](https://minecraft.wiki/w/Leaves#Drops)
 - **Beacon Range Extender:** Disabled by default; toggle the Beacon in slot 42
   or set `beacon-range-extender.enable`. Configure `beacon-range-extender.range`
   (default 100, allowed 50–1000 blocks) and apply file edits with `/menusf reload`.
@@ -151,10 +162,11 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.8-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.9-BETA.jar` into your
 server's `plugins` folder. Start the server to create `config.yml` and
 `rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
-missing defaults are added automatically.
+missing defaults are added automatically. The `configVersion` string tracks the
+configuration schema and is updated automatically on startup and `/menusf reload`.
 
 Switching from Folia to Canvas, Paper or Spigot permanently disables both Folia-only
 features in the saved configuration and hides them in `/menusf`. Switching back
@@ -163,7 +175,7 @@ data is preserved but remains inactive until Pearl Stasis is enabled on plain Fo
 
 Use `/menusf reload` after editing `config.yml` or `rules.yml`. The console and users with
 `survivalfriend.reload` (operators by default) can reload even while the plugin's
-main feature switch is disabled. Feature switches, beacon range, dragon health,
+main feature switch is disabled. Feature switches, sapling drop chances, beacon range, dragon health,
 TPA timings, portal-farm mobs, rules and pearl-stasis settings are refreshed.
 Already spawned dragons and already protected mobs retain their state. Existing
 TPA requests keep their original expiry; new requests use the updated timeout,

@@ -1,3 +1,9 @@
+## Survival-Friend | 0.9.9-BETA
+
+- **Sapling Droprate** adds a disabled-by-default menu switch and configurable per-tree drop chances from 0% to 100% for leaves broken normally or decaying naturally. All sapling trees, azaleas, all poplar leaf colors and mangroves are supported. Vanilla chances are the defaults, and Fortune scales customized rates proportionally. Other leaf loot retains its usual drop rates.
+- Edit `sapling-droprate.rates` in `config.yml` and use `/menusf reload` to apply changes immediately.
+- Added the string `configVersion` and a dedicated configuration updater. On startup and reload, older configurations receive missing defaults and retain their existing settings. Automated migration regression tests run with the Maven build.
+
 ## Survival-Friend | 0.9.8-BETA
 
 - **Craftable Light Blocks** adds a recipe for one light block using a torch and four glass panes arranged in a cross. Choose disabled (default), operators only, or all players in `/menusf`. Automated Crafters work in all-players mode.

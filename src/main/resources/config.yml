@@ -1,3 +1,5 @@
+# Configuration schema version, managed automatically by SurvivalFriend.
+configVersion: '1'
 # Utility access: 1 = all players, 2 = admins only, 3 = disabled.
 enabled: true
 cauldron-concrete:
@@ -17,6 +19,26 @@ craftable-light-blocks:
   # 1 = all players and automated Crafters, 2 = operators only, 3 = disabled.
   # Change in /menusf or apply file edits with /menusf reload.
   access: 3
+sapling-droprate:
+  # Apply changes immediately through /menusf or /menusf reload.
+  enable: false
+  # Absolute base chances in percent (0-100). The defaults match Minecraft Java Edition.
+  # Fortune increases the configured base chance proportionally, up to 100%.
+  # Applies to normal leaf breaking and natural decay; shears and Silk Touch still collect leaves.
+  # Mangroves grow propagules separately in vanilla, so their direct leaf-drop chance is 0%.
+  rates:
+    oak: 5.0
+    spruce: 5.0
+    birch: 5.0
+    jungle: 2.5
+    acacia: 5.0
+    dark-oak: 5.0
+    cherry: 5.0
+    pale-oak: 5.0
+    poplar: 5.0
+    azalea: 5.0
+    flowering-azalea: 5.0
+    mangrove: 0.0
 beacon-range-extender:
   # Extend active, loaded beacons without keeping chunks loaded.
   enable: false

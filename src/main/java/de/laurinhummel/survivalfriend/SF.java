@@ -4,6 +4,7 @@ import de.laurinhummel.survivalfriend.commands.*;
 import de.laurinhummel.survivalfriend.events.*;
 import de.laurinhummel.survivalfriend.compat.ServerPlatform;
 import de.laurinhummel.survivalfriend.managers.ConfigAccess;
+import de.laurinhummel.survivalfriend.managers.ConfigUpdater;
 import de.laurinhummel.survivalfriend.managers.RulesAgreement;
 import de.laurinhummel.survivalfriend.scheduling.ServerTasks;
 import org.bukkit.Bukkit;
@@ -74,6 +75,7 @@ public final class SF extends JavaPlugin {
         pluginManager.registerEvents(menu, this);
         pluginManager.registerEvents(new CancelCreeper(), this);
         pluginManager.registerEvents(new CancelCropTrampling(), this);
+        pluginManager.registerEvents(new SaplingDroprate(this), this);
         playerSitting = new PlayerSitting(this);
         playerSitting.registerListeners(pluginManager);
         soloPortalFarm = new SoloPortalFarm(this);
@@ -185,59 +187,8 @@ public final class SF extends JavaPlugin {
         try (var resource = getResource("config.yml")) {
             if (resource == null) throw new IllegalStateException("Missing default config.yml");
             defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(resource, StandardCharsets.UTF_8));
-            config.setDefaults(defaults);
         }
-        boolean modified = false;
-        if (config.contains("block-transformation.enable", true)) {
-            boolean previous = config.getBoolean("block-transformation.enable");
-            for (String path : new String[]{"cauldron-concrete.enable", "oven-glass.enable"}) {
-                if (!config.contains(path, true)) config.set(path, previous);
-            }
-            config.set("block-transformation", null);
-            modified = true;
-        }
-        if (config.contains("pearl-stasis.chunk-radius", true)) {
-            if (!config.contains("pearl-stasis.block-ticking-radius", true)) {
-                config.set("pearl-stasis.block-ticking-radius", config.getInt("pearl-stasis.chunk-radius", 1));
-            }
-            config.set("pearl-stasis.chunk-radius", null);
-            modified = true;
-        }
-        String lightAccess = MenuSF.MenuItems.CRAFTABLE_LIGHT_BLOCKS.getPath();
-        String legacyLightSwitch = "craftable-light-blocks.enable";
-        if (config.contains(legacyLightSwitch, true)) {
-            if (!config.contains(lightAccess, true)) {
-                config.set(lightAccess, config.getBoolean(legacyLightSwitch) ? 1 : 3);
-            }
-            config.set(legacyLightSwitch, null);
-            modified = true;
-        }
-        if (config.contains(lightAccess, true)) {
-            int access = config.getInt(lightAccess);
-            if (!config.isInt(lightAccess) || access < 1 || access > 3) {
-                getLogger().warning(lightAccess + " must be 1, 2 or 3; using 3");
-                config.set(lightAccess, 3);
-                modified = true;
-            }
-        }
-        for (String key : defaults.getKeys(true)) {
-            if (!defaults.isConfigurationSection(key) && !config.contains(key, true)) {
-                modified = true;
-                break;
-            }
-        }
-        config.options().copyDefaults(true);
-        int range = config.getInt("beacon-range-extender.range", 100);
-        int clamped = Math.max(50, Math.min(1000, range));
-        if (!config.isInt("beacon-range-extender.range") || range != clamped) {
-            getLogger().warning("beacon-range-extender.range must be an integer from 50 to 1000; using " + clamped);
-            modified = true;
-        }
-        config.set("beacon-range-extender.range", clamped);
-        modified |= clampMinInt(config, "spf.protection-seconds", 300, 1);
-        modified |= clampMinInt(config, "spf.max-mobs-per-portal", 64, 1);
-        modified |= clampMinInt(config, "pearl-stasis.max-chambers-per-player", 2, 1);
-        modified |= clampMinInt(config, "pearl-stasis.max-chunks-total", 180, 1);
+        boolean modified = ConfigUpdater.update(config, defaults, getLogger());
         // A configuration carried over from Folia must not retain enabled Folia fixes.
         for (MenuSF.MenuItems item : MenuSF.MenuItems.values()) {
             if (!item.isAvailable() && config.getBoolean(item.getPath())) {
@@ -250,17 +201,6 @@ public final class SF extends JavaPlugin {
             }
         }
         return new LoadedSettings(config, modified);
-    }
-
-    private boolean clampMinInt(FileConfiguration config, String path, int fallback, int min) {
-        int raw = config.getInt(path, fallback);
-        int clamped = Math.max(min, raw);
-        if (!config.isInt(path) || raw != clamped) {
-            getLogger().warning(path + " must be an integer >= " + min + "; using " + clamped);
-            config.set(path, clamped);
-            return true;
-        }
-        return false;
     }
 
     public void reloadSettings() throws Exception {

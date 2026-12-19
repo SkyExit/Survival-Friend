@@ -1,6 +1,7 @@
 package de.laurinhummel.survivalfriend.compat;
 
 import org.bukkit.attribute.Attribute;
+import org.bukkit.GameRule;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Event;
@@ -16,6 +17,9 @@ public final class ServerApi {
     public static final Attribute MAX_HEALTH = constant(Attribute.class, "MAX_HEALTH", "GENERIC_MAX_HEALTH");
     public static final PotionEffectType RESISTANCE = constant(PotionEffectType.class, "RESISTANCE", "DAMAGE_RESISTANCE");
     public static final Enchantment POWER = constant(Enchantment.class, "POWER", "ARROW_DAMAGE");
+    public static final Enchantment FORTUNE = constant(Enchantment.class, "FORTUNE", "LOOT_BONUS_BLOCKS");
+    @SuppressWarnings("unchecked")
+    public static final GameRule<Boolean> BLOCK_DROPS = constant(GameRule.class, "BLOCK_DROPS", "DO_TILE_DROPS");
     private static final Method TOP_INVENTORY = inventoryViewMethod("getTopInventory");
     private static final Method VIEWER = inventoryViewMethod("getPlayer");
 

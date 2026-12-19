@@ -55,6 +55,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         TOTEM_MSG(22, "totem.enable"),
         PLAYER_SITTING(24, "player-sitting.enable"),
         TPA(25, "tpa.enable"),
+        SAPLING_DROPRATE(23, "sapling-droprate.enable"),
         RULES(45, "rules.enable"),
         CAULDRON_CONCRETE(37, "cauldron-concrete.enable"),
         OVEN_GLASS(38, "oven-glass.enable"),
@@ -179,6 +180,11 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         menu.setItem(CRAFTABLE_LIGHT_BLOCKS.position, createItem(Material.LIGHT, "CRAFTABLE LIGHT BLOCKS", false,
                 ChatColor.AQUA + "Surround a torch with 4 glass panes to craft one light block",
                 ChatColor.GRAY + "Status: " + getStatus(CRAFTABLE_LIGHT_BLOCKS.path, "alle", "Admin only", "Aus")));
+        menu.setItem(SAPLING_DROPRATE.position, createItem(Material.OAK_SAPLING, "SAPLING DROPRATE", false,
+                ChatColor.AQUA + "Customize sapling drops from leaves",
+                ChatColor.GRAY + "Edit each tree's chance in config.yml (0-100%)",
+                ChatColor.GRAY + "Apply file changes with /menusf reload",
+                ChatColor.GRAY + "Status: " + getStatus(SAPLING_DROPRATE.path)));
         menu.setItem(BEACON_RANGE_EXTENDER.position, createItem(Material.BEACON, "BEACON RANGE EXTENDER", false,
                 ChatColor.AQUA + "Extend active beacons to " + ConfigAccess.integer(SF.getPlugin(), "beacon-range-extender.range") + " blocks",
                 ChatColor.GRAY + "Loaded beacons only; does not keep chunks loaded",

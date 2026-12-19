@@ -6,7 +6,7 @@
 
     <groupId>de.laurinhummel</groupId>
     <artifactId>survivalfriend</artifactId>
-    <version>0.9.8-BETA</version>
+    <version>0.9.9-BETA</version>
     <packaging>jar</packaging>
 
     <name>SurvivalFriend</name>
@@ -68,6 +68,12 @@
             <artifactId>spigot-api</artifactId>
             <version>${spigot-api.version}</version>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>
