@@ -24,7 +24,8 @@ sapling-droprate:
   enable: false
   # Absolute base chances in percent (0-100). The defaults match Minecraft Java Edition.
   # Fortune increases the configured base chance proportionally, up to 100%.
-  # Applies to normal leaf breaking and natural decay; shears and Silk Touch still collect leaves.
+  # Applies to normal leaf breaking, natural decay and TNT explosions (respecting explosion loot yield).
+  # Shears and Silk Touch still collect leaves.
   # Mangroves grow propagules separately in vanilla, so their direct leaf-drop chance is 0%.
   rates:
     oak: 5.0

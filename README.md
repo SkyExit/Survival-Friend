@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.9-BETA
+# SurvivalFriend v0.9.10-BETA
 
 A survival server plugin for Spigot, Paper, Folia and Canvas. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -76,8 +76,11 @@ classes. Use the Java version required by your Minecraft server.
   are 5% for most trees (including azaleas and all three colors of poplar), 2.5%
   for jungle and 0% for direct mangrove propagule drops from leaves. Fortune
   scales the configured chance proportionally, capped at 100%; mangrove has no
-  vanilla Fortune bonus. Normal leaf breaking and natural decay use these rates.
-  Shears, Silk Touch, creative mode, explosions and separately growing mangrove
+  vanilla Fortune bonus. Normal leaf breaking, natural decay and TNT explosions use
+  these rates. TNT drops also respect the explosion's loot yield.
+  Fast-decay plugins that fire the standard leaf decay event retain control of the
+  decay and its timing. Existing sapling drops are preserved when increasing rates.
+  Shears, Silk Touch, creative mode, other explosions and separately growing mangrove
   propagules follow their usual mechanics. Apples and sticks retain their normal
   loot tables. [Vanilla drop chances](https://minecraft.wiki/w/Leaves#Drops)
 - **Beacon Range Extender:** Disabled by default; toggle the Beacon in slot 42
@@ -162,7 +165,7 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.9-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.10-BETA.jar` into your
 server's `plugins` folder. Start the server to create `config.yml` and
 `rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
 missing defaults are added automatically. The `configVersion` string tracks the

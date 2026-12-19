@@ -1,3 +1,8 @@
+## Survival-Friend | 0.9.10-BETA
+
+- **Sapling Droprate:** Fixed compatibility with fast leaf decay plugins. Leaf decay events and block removal are handled by Minecraft or the decay plugin. SurvivalFriend adjusts only sapling drops and preserves existing sapling drops when increasing the configured chance.
+- Applied sapling drop rates to leaves destroyed by TNT and TNT minecarts, taking explosion loot yield and combined item stacks into account.
+
 ## Survival-Friend | 0.9.9-BETA
 
 - **Sapling Droprate** adds a disabled-by-default menu switch and configurable per-tree drop chances from 0% to 100% for leaves broken normally or decaying naturally. All sapling trees, azaleas, all poplar leaf colors and mangroves are supported. Vanilla chances are the defaults, and Fortune scales customized rates proportionally. Other leaf loot retains its usual drop rates.
