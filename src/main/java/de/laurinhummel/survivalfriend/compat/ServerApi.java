@@ -13,7 +13,10 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Bridges Bukkit renames and class/interface changes between 1.19.4 and 26.3. */
 public final class ServerApi {
@@ -28,6 +31,8 @@ public final class ServerApi {
     private static final Method GET_FEATURE_FLAGS = optionalMethod(World.class, "getFeatureFlags");
     private static final Object MINECART_IMPROVEMENTS_FLAG = optionalStaticField(
             "org.bukkit.FeatureFlag", "MINECART_IMPROVEMENTS");
+    private static final GameRule<Integer> MAX_MINECART_SPEED_RULE = optionalMaxMinecartSpeedRule();
+    private static final Map<UUID, Boolean> MINECART_IMPROVEMENTS_CACHE = new ConcurrentHashMap<>();
     private static final Class<? extends Event> MOUNT_EVENT_TYPE = entityEventType("EntityMountEvent");
     private static final Class<? extends Event> DISMOUNT_EVENT_TYPE = entityEventType("EntityDismountEvent");
     private static final Method MOUNTED_ENTITY = eventMethod(MOUNT_EVENT_TYPE, "getMount");
@@ -87,15 +92,51 @@ public final class ServerApi {
 
     public static boolean hasMinecartImprovements(World world) {
         if (world == null || GET_FEATURE_FLAGS == null || MINECART_IMPROVEMENTS_FLAG == null) return false;
+        UUID uid = world.getUID();
+        Boolean cached = MINECART_IMPROVEMENTS_CACHE.get(uid);
+        if (cached != null) return cached;
+        boolean enabled;
         try {
             Object flags = GET_FEATURE_FLAGS.invoke(world);
-            return flags instanceof Set<?> set && set.contains(MINECART_IMPROVEMENTS_FLAG);
+            enabled = flags instanceof Set<?> set && set.contains(MINECART_IMPROVEMENTS_FLAG);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException cause) throw cause;
             throw new IllegalStateException("Cannot call World.getFeatureFlags", e.getCause());
         } catch (IllegalAccessException e) {
             throw new IllegalStateException("Cannot call World.getFeatureFlags", e);
         }
+        MINECART_IMPROVEMENTS_CACHE.put(uid, enabled);
+        return enabled;
+    }
+
+    public static double worldBaseMinecartMaxSpeed(World world) {
+        if (world == null || !hasMinecartImprovements(world) || MAX_MINECART_SPEED_RULE == null) {
+            return 0.4D;
+        }
+        try {
+            Integer value = world.getGameRuleValue(MAX_MINECART_SPEED_RULE);
+            if (value != null && value > 0) {
+                return value / 20.0D;
+            }
+        } catch (RuntimeException ignored) {
+            // Fall back to vanilla base speed if the rule is unsupported on this server.
+        }
+        return 0.4D;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static GameRule<Integer> optionalMaxMinecartSpeedRule() {
+        for (String[] pair : new String[][]{
+                {"org.bukkit.GameRule", "MAX_MINECART_SPEED"},
+                {"org.bukkit.GameRule", "MINECART_MAX_SPEED"},
+                {"org.bukkit.GameRules", "MAX_MINECART_SPEED"}
+        }) {
+            Object field = optionalStaticField(pair[0], pair[1]);
+            if (field instanceof GameRule<?> rule) {
+                return (GameRule<Integer>) rule;
+            }
+        }
+        return null;
     }
 
     private static Method optionalMethod(Class<?> type, String name) {

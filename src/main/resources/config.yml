@@ -1,5 +1,5 @@
 # Configuration schema version, managed automatically by SurvivalFriend.
-configVersion: '2'
+configVersion: '3'
 # Utility access: 1 = all players, 2 = admins only, 3 = disabled.
 enabled: true
 cauldron-concrete:
@@ -55,10 +55,15 @@ minecart-speed:
   # Toggle the mode in /menusf or apply config edits with /menusf reload.
   mode: 'off'
   # Speed multiplier (float X.XX; default 1.00 = vanilla 8 blocks/s, allowed 0.01-125.00).
-  # Standard Minecraft physics caps on-rail speed at 3.75x (occupied) / 5.00x (empty) and slows on
+  # Standard Minecraft physics caps on-rail speed at 3.75x (30 B/s occupied) / 5.00x (40 B/s empty) and slows on
   # curves/slopes to avoid derailment. Worlds with the minecart_improvements experiment support
   # higher multipliers natively, though extreme speeds increase chunk loading and tick load.
   multiplier: 1.00
+  # Extra acceleration boost when crossing lit powered rails (float X.XX; allowed 0.00-10.00, default 2.00).
+  # 0.00 = vanilla acceleration (+0.06 b/t per tick), 1.00 = linear scaling with speed multiplier,
+  # 2.00+ = fast acceleration for sparse booster layouts (e.g. 10 normal - 1 detector - 2 powered rails).
+  # Has no effect while multiplier <= 1.00. Unpowered powered rails still brake normally.
+  acceleration-multiplier: 2.00
 gravity-duplication:
   # Restore gravity block duplication at End portals on plain Folia only.
   # Canvas handles End portal gravity duplication natively (via unsafe End portal teleportation),

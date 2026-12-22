@@ -19,6 +19,7 @@ public final class ServerTasks implements AutoCloseable {
     private final Method teleportAsync;
     private final Method ownsEntity;
     private final Method ownsLocation;
+    private final Method ownsChunk;
     private final Method getRegionScheduler;
     private final Method regionExecute;
     private final Method regionDelayed;
@@ -34,6 +35,7 @@ public final class ServerTasks implements AutoCloseable {
             teleportAsync = null;
             ownsEntity = null;
             ownsLocation = null;
+            ownsChunk = null;
             getRegionScheduler = null;
             regionExecute = null;
             regionDelayed = null;
@@ -49,6 +51,7 @@ public final class ServerTasks implements AutoCloseable {
                 teleportAsync = Entity.class.getMethod("teleportAsync", Location.class);
                 ownsEntity = Bukkit.class.getMethod("isOwnedByCurrentRegion", Entity.class);
                 ownsLocation = Bukkit.class.getMethod("isOwnedByCurrentRegion", Location.class);
+                ownsChunk = optionalMethod(Bukkit.class, "isOwnedByCurrentRegion", World.class, int.class, int.class);
                 getRegionScheduler = Bukkit.class.getMethod("getRegionScheduler");
                 regionExecute = getRegionScheduler.getReturnType().getMethod("execute", Plugin.class, Location.class, Runnable.class);
                 regionDelayed = getRegionScheduler.getReturnType().getMethod("runDelayed", Plugin.class, Location.class, Consumer.class, long.class);
@@ -67,6 +70,16 @@ public final class ServerTasks implements AutoCloseable {
 
     public boolean owns(Location location) {
         return ownsLocation == null || Boolean.TRUE.equals(invoke(ownsLocation, null, location));
+    }
+
+    public boolean ownsChunk(World world, int chunkX, int chunkZ) {
+        if (ownsChunk != null) {
+            return Boolean.TRUE.equals(invoke(ownsChunk, null, world, chunkX, chunkZ));
+        }
+        if (ownsLocation != null) {
+            return owns(new Location(world, (chunkX << 4) + 8, 0, (chunkZ << 4) + 8));
+        }
+        return true;
     }
 
     /** Use only for immediate work in a command/event's owning region, or to hand off to another entity. */
@@ -167,8 +180,8 @@ public final class ServerTasks implements AutoCloseable {
     @Override
     public void close() { closed = true; }
 
-    private static Method optionalMethod(Class<?> type, String name) {
-        try { return type.getMethod(name); }
+    private static Method optionalMethod(Class<?> type, String name, Class<?>... params) {
+        try { return type.getMethod(name, params); }
         catch (NoSuchMethodException ignored) { return null; }
     }
 

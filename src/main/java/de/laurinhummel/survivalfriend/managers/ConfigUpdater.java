@@ -10,7 +10,7 @@ import java.util.logging.Logger;
 /** Migrates a loaded config before it is saved or made active. */
 public final class ConfigUpdater {
     public static final String VERSION_PATH = "configVersion";
-    public static final String CURRENT_VERSION = "2";
+    public static final String CURRENT_VERSION = "3";
 
     private ConfigUpdater() { }
 
@@ -156,6 +156,18 @@ public final class ConfigUpdater {
             logger.warning(multiplierPath + " must be a finite number from 0.01 to 125.00; using "
                     + String.format(Locale.ROOT, "%.2f", validated));
             config.set(multiplierPath, validated);
+            modified = true;
+        }
+
+        String accelPath = MinecartSpeed.ACCELERATION_MULTIPLIER_PATH;
+        Object rawAccel = config.get(accelPath);
+        double accel = rawAccel instanceof Number number ? number.doubleValue() : Double.NaN;
+        double validatedAccel = MinecartSpeed.sanitizeAccelerationMultiplier(accel,
+                defaults.getDouble(accelPath, MinecartSpeed.DEFAULT_ACCELERATION_MULTIPLIER));
+        if (!Double.isFinite(accel) || accel != validatedAccel) {
+            logger.warning(accelPath + " must be a finite number from 0.00 to 10.00; using "
+                    + String.format(Locale.ROOT, "%.2f", validatedAccel));
+            config.set(accelPath, validatedAccel);
             modified = true;
         }
         return modified;

@@ -193,12 +193,9 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
                 ChatColor.GRAY + "Loaded beacons only; does not keep chunks loaded",
                 ChatColor.GRAY + "Status: " + getStatus(BEACON_RANGE_EXTENDER.path)));
         double minecartMultiplier = MinecartSpeed.readMultiplier(SF.getPlugin());
+        double minecartAccel = MinecartSpeed.readAccelerationMultiplier(SF.getPlugin());
         menu.setItem(MINECART_SPEED.position, createItem(Material.MINECART, "MINECART SPEED", false,
-                ChatColor.AQUA + "Multiply minecart max speed by " + ChatColor.GOLD
-                        + String.format(Locale.ROOT, "%.2fx", minecartMultiplier),
-                ChatColor.GRAY + "Vanilla base: 8 blocks/s (0.4 blocks/tick)",
-                ChatColor.GRAY + "Modes: Off -> Only Players -> All",
-                ChatColor.GRAY + "Status: " + getMinecartSpeedStatus()));
+                minecartSpeedLore(player, minecartMultiplier, minecartAccel)));
 
         if (ServerPlatform.isFolia()) {
             menu.setItem(GRAVITY_DUPLICATION.position, createItem(Material.SAND, "GRAVITY DUPLICATION", false,
@@ -247,6 +244,44 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
             if (config.getInt(type) == 2) return ChatColor.YELLOW + adminsOnly;
             return ChatColor.RED + disabled;
         });
+    }
+
+    private String[] minecartSpeedLore(Player player, double multiplier, double accelMultiplier) {
+        List<String> lore = new ArrayList<>();
+        lore.add(ChatColor.AQUA + "Multiply minecart max speed by " + ChatColor.GOLD
+                + String.format(Locale.ROOT, "%.2fx", multiplier));
+        lore.add(ChatColor.GRAY + "Target: " + String.format(Locale.ROOT, "%.1f", multiplier * 8.0D)
+                + " blocks/s (vanilla: 8.0 blocks/s)");
+        if (accelMultiplier > 0.0D) {
+            lore.add(ChatColor.GRAY + "Powered rail boost: " + ChatColor.GOLD
+                    + String.format(Locale.ROOT, "%.2fx", accelMultiplier));
+        } else {
+            lore.add(ChatColor.GRAY + "Powered rail boost: " + ChatColor.DARK_GRAY + "OFF (vanilla)");
+        }
+        lore.add("");
+        boolean inPlayerWorld = ServerApi.hasMinecartImprovements(player.getWorld());
+        var worlds = Bukkit.getWorlds();
+        int experimentalWorlds = 0;
+        for (var world : worlds) {
+            if (ServerApi.hasMinecartImprovements(world)) experimentalWorlds++;
+        }
+        if (inPlayerWorld) {
+            lore.add(ChatColor.GRAY + "minecart_improvements: " + ChatColor.GREEN + "ENABLED");
+            if (experimentalWorlds < worlds.size()) {
+                lore.add(ChatColor.YELLOW + "Active in " + experimentalWorlds + "/" + worlds.size() + " loaded worlds");
+            }
+        } else {
+            lore.add(ChatColor.GRAY + "minecart_improvements: " + ChatColor.RED + "DISABLED");
+            if (multiplier > MinecartSpeed.STANDARD_OCCUPIED_MAX_MULTIPLIER) {
+                lore.add(ChatColor.YELLOW + "Capped at 30 B/s (3.75x) / 40 B/s empty without it");
+            } else {
+                lore.add(ChatColor.GRAY + "Standard cap: 30 B/s (3.75x) / 40 B/s empty");
+            }
+        }
+        lore.add("");
+        lore.add(ChatColor.GRAY + "Modes: Off -> Only Players -> All");
+        lore.add(ChatColor.GRAY + "Status: " + getMinecartSpeedStatus());
+        return lore.toArray(String[]::new);
     }
 
     private String getMinecartSpeedStatus() {

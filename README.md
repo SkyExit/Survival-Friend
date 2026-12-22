@@ -96,16 +96,23 @@ classes. Use the Java version required by your Minecraft server.
   effect refreshes; existing effects expire naturally, without removing effects
   supplied by potions or other plugins. The minimum of 50 preserves vanilla's
   maximum range: this feature extends beacons rather than shrinking vanilla range.
-- **Minecart Speed:** Disabled by default (`mode: 'off'`, `multiplier: 1.00`).
+- **Minecart Speed:** Disabled by default (`mode: 'off'`, `multiplier: 1.00`, `acceleration-multiplier: 2.00`).
   Click the Minecart in slot 43 of `/menusf` to cycle between **OFF**,
   **ONLY PLAYERS** and **ALL**. Configure `minecart-speed.multiplier`
   (`0.01–125.00`, rounded to two decimal places) as a multiplier of Minecraft's
-  vanilla base speed (`0.4` blocks/tick = `8` blocks/s) and apply file edits with
-  `/menusf reload`. In **ONLY PLAYERS** mode, only minecarts carrying exclusively
-  one real player (no mobs, NPCs or stacked passengers) receive the boost; on
-  dismount, quit, death or disabling, the minecart immediately reverts to vanilla
-  max speed and brakes instantaneously. In **ALL** mode, every minecart is boosted
-  at all times. Standard worlds slow boosted minecarts back to vanilla speed when
+  vanilla base speed (`0.4` blocks/tick = `8` blocks/s) and
+  `minecart-speed.acceleration-multiplier` (`0.00–10.00`, default `2.00`; `0.00`
+  disables extra boost) for faster acceleration across lit powered rails, then
+  apply file edits with `/menusf reload`. Unpowered powered rails still brake
+  normally. The `/menusf` item tooltip shows whether the `minecart_improvements`
+  experiment is enabled in your current world (and across loaded worlds). In
+  **ONLY PLAYERS** mode, only minecarts carrying exclusively one real player
+  (no mobs, NPCs or stacked passengers) receive the boost; on dismount, quit,
+  death or disabling, the minecart immediately reverts to the world's base max
+  speed (respecting `minecartMaxSpeed` on `minecart_improvements` worlds) and
+  brakes instantaneously. In **ALL** mode, every minecart is boosted at all
+  times. Standard worlds cap on-rail speed at **3.75× (30 B/s occupied)** /
+  **5.00× (40 B/s empty)** and slow boosted minecarts back to vanilla speed when
   entering curves or slopes to reduce derailment; worlds with the
   `minecart_improvements` experiment support higher multipliers natively.
 - **Gravity duplication (Folia only):** Restore gravity block duplication at End

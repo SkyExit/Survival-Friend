@@ -61,8 +61,10 @@ public class ConfigUpdaterTest {
         assertEquals("off", migrated.getString("minecart-speed.mode"));
         assertTrue(migrated.isString("minecart-speed.mode"));
         assertEquals(1.0, migrated.getDouble("minecart-speed.multiplier"), 0);
+        assertEquals(2.0, migrated.getDouble("minecart-speed.acceleration-multiplier"), 0);
         assertFalse(migrated.getComments("minecart-speed.mode").isEmpty());
         assertFalse(migrated.getComments("minecart-speed.multiplier").isEmpty());
+        assertFalse(migrated.getComments("minecart-speed.acceleration-multiplier").isEmpty());
         assertFalse(ConfigUpdater.update(migrated, defaults(), LOGGER));
     }
 
@@ -88,8 +90,10 @@ public class ConfigUpdaterTest {
         assertEquals("off", migrated.getString("minecart-speed.mode"));
         assertTrue(migrated.isString("minecart-speed.mode"));
         assertEquals(1.0, migrated.getDouble("minecart-speed.multiplier"), 0);
+        assertEquals(2.0, migrated.getDouble("minecart-speed.acceleration-multiplier"), 0);
         assertFalse(migrated.getComments("minecart-speed.mode").isEmpty());
         assertFalse(migrated.getComments("minecart-speed.multiplier").isEmpty());
+        assertFalse(migrated.getComments("minecart-speed.acceleration-multiplier").isEmpty());
         assertFalse(ConfigUpdater.update(migrated, defaults(), LOGGER));
     }
 
@@ -150,6 +154,29 @@ public class ConfigUpdaterTest {
             cfg.set("minecart-speed.multiplier", bad);
             assertTrue(ConfigUpdater.update(cfg, defaults(), LOGGER));
             assertEquals(1.0, cfg.getDouble("minecart-speed.multiplier"), 0.0);
+        }
+
+        double[][] validAccel = {{0.0, 0.0}, {1.0, 1.0}, {2.0, 2.0}, {10.0, 10.0}, {1.236, 1.24}};
+        for (double[] pair : validAccel) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.acceleration-multiplier", pair[0]);
+            assertEquals(pair[0] != pair[1], ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(pair[1], cfg.getDouble("minecart-speed.acceleration-multiplier"), 0.0);
+        }
+
+        double[][] clampedAccel = {{-1.0, 0.0}, {25.0, 10.0}};
+        for (double[] pair : clampedAccel) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.acceleration-multiplier", pair[0]);
+            assertTrue(ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(pair[1], cfg.getDouble("minecart-speed.acceleration-multiplier"), 0.0);
+        }
+
+        for (Object bad : new Object[]{"fast", Double.NaN, Double.POSITIVE_INFINITY, null}) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.acceleration-multiplier", bad);
+            assertTrue(ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(2.0, cfg.getDouble("minecart-speed.acceleration-multiplier"), 0.0);
         }
     }
 
