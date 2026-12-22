@@ -4,6 +4,7 @@ import de.laurinhummel.survivalfriend.SF;
 import de.laurinhummel.survivalfriend.compat.ServerApi;
 import de.laurinhummel.survivalfriend.compat.ServerPlatform;
 import de.laurinhummel.survivalfriend.compat.PaperExploitSettings;
+import de.laurinhummel.survivalfriend.events.MinecartSpeed;
 import de.laurinhummel.survivalfriend.managers.MenuClickManager;
 import de.laurinhummel.survivalfriend.managers.ConfigAccess;
 import org.bukkit.Bukkit;
@@ -28,6 +29,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -62,6 +64,7 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
         QUARTZ_UNCRAFTING(39, "quartz-uncrafting.enable"),
         CRAFTABLE_LIGHT_BLOCKS(41, "craftable-light-blocks.access"),
         BEACON_RANGE_EXTENDER(42, "beacon-range-extender.enable"),
+        MINECART_SPEED(43, MinecartSpeed.MODE_PATH),
         GRAVITY_DUPLICATION(44, "gravity-duplication.enable"),
         PEARL_STASIS(52, "pearl-stasis.enable");
 
@@ -189,6 +192,13 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
                 ChatColor.AQUA + "Extend active beacons to " + ConfigAccess.integer(SF.getPlugin(), "beacon-range-extender.range") + " blocks",
                 ChatColor.GRAY + "Loaded beacons only; does not keep chunks loaded",
                 ChatColor.GRAY + "Status: " + getStatus(BEACON_RANGE_EXTENDER.path)));
+        double minecartMultiplier = MinecartSpeed.readMultiplier(SF.getPlugin());
+        menu.setItem(MINECART_SPEED.position, createItem(Material.MINECART, "MINECART SPEED", false,
+                ChatColor.AQUA + "Multiply minecart max speed by " + ChatColor.GOLD
+                        + String.format(Locale.ROOT, "%.2fx", minecartMultiplier),
+                ChatColor.GRAY + "Vanilla base: 8 blocks/s (0.4 blocks/tick)",
+                ChatColor.GRAY + "Modes: Off -> Only Players -> All",
+                ChatColor.GRAY + "Status: " + getMinecartSpeedStatus()));
 
         if (ServerPlatform.isFolia()) {
             menu.setItem(GRAVITY_DUPLICATION.position, createItem(Material.SAND, "GRAVITY DUPLICATION", false,
@@ -237,6 +247,14 @@ public class MenuSF implements CommandExecutor, TabCompleter, Listener {
             if (config.getInt(type) == 2) return ChatColor.YELLOW + adminsOnly;
             return ChatColor.RED + disabled;
         });
+    }
+
+    private String getMinecartSpeedStatus() {
+        return switch (MinecartSpeed.readMode(SF.getPlugin())) {
+            case OFF -> ChatColor.RED + MinecartSpeed.Mode.OFF.displayName();
+            case ONLY_PLAYERS -> ChatColor.YELLOW + MinecartSpeed.Mode.ONLY_PLAYERS.displayName();
+            case ALL -> ChatColor.GREEN + MinecartSpeed.Mode.ALL.displayName();
+        };
     }
 
     private String[] paperSettingsLore() {

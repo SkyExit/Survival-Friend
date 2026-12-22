@@ -36,6 +36,7 @@ public final class SF extends JavaPlugin {
     private BlockTransformation blockTransformation;
     private CraftingRecipes craftingRecipes;
     private BeaconRangeExtender beaconRangeExtender;
+    private MinecartSpeed minecartSpeed;
     private SoloPortalFarm soloPortalFarm;
     private PlayerSitting playerSitting;
     private TPA tpa;
@@ -83,6 +84,8 @@ public final class SF extends JavaPlugin {
         beaconRangeExtender = new BeaconRangeExtender(this);
         pluginManager.registerEvents(beaconRangeExtender, this);
         beaconRangeExtender.start();
+        minecartSpeed = new MinecartSpeed(this);
+        minecartSpeed.start(pluginManager);
         blockTransformation = new BlockTransformation(this);
         pluginManager.registerEvents(blockTransformation, this);
         blockTransformation.start();
@@ -224,6 +227,7 @@ public final class SF extends JavaPlugin {
         tpa.reload();
         if (pearlStasis != null) pearlStasis.reload();
         playerSitting.refresh();
+        minecartSpeed.refresh();
         Bukkit.getOnlinePlayers().forEach(player -> tasks.later(player, () -> {
             rules.refresh(player);
             menu.refresh(player);
@@ -233,6 +237,7 @@ public final class SF extends JavaPlugin {
     @Override
     public void onDisable() {
         if (beaconRangeExtender != null) beaconRangeExtender.close();
+        if (minecartSpeed != null) minecartSpeed.close();
         if (blockTransformation != null) blockTransformation.close();
         if (craftingRecipes != null) craftingRecipes.close();
         if (soloPortalFarm != null) soloPortalFarm.close();
@@ -246,4 +251,5 @@ public final class SF extends JavaPlugin {
     public ServerTasks getTasks() { return tasks; }
     public PearlStasis getPearlStasis() { return pearlStasis; }
     public PlayerSitting getPlayerSitting() { return playerSitting; }
+    public MinecartSpeed getMinecartSpeed() { return minecartSpeed; }
 }

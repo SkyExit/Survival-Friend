@@ -2,7 +2,9 @@ package de.laurinhummel.survivalfriend.compat;
 
 import org.bukkit.attribute.Attribute;
 import org.bukkit.GameRule;
+import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.Event;
 import org.bukkit.inventory.Inventory;
@@ -11,6 +13,7 @@ import org.bukkit.potion.PotionEffectType;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Set;
 
 /** Bridges Bukkit renames and class/interface changes between 1.19.4 and 26.3. */
 public final class ServerApi {
@@ -22,6 +25,13 @@ public final class ServerApi {
     public static final GameRule<Boolean> BLOCK_DROPS = constant(GameRule.class, "BLOCK_DROPS", "DO_TILE_DROPS");
     private static final Method TOP_INVENTORY = inventoryViewMethod("getTopInventory");
     private static final Method VIEWER = inventoryViewMethod("getPlayer");
+    private static final Method GET_FEATURE_FLAGS = optionalMethod(World.class, "getFeatureFlags");
+    private static final Object MINECART_IMPROVEMENTS_FLAG = optionalStaticField(
+            "org.bukkit.FeatureFlag", "MINECART_IMPROVEMENTS");
+    private static final Class<? extends Event> MOUNT_EVENT_TYPE = entityEventType("EntityMountEvent");
+    private static final Class<? extends Event> DISMOUNT_EVENT_TYPE = entityEventType("EntityDismountEvent");
+    private static final Method MOUNTED_ENTITY = eventMethod(MOUNT_EVENT_TYPE, "getMount");
+    private static final Method DISMOUNTED_ENTITY = eventMethod(DISMOUNT_EVENT_TYPE, "getDismounted");
 
     private ServerApi() { }
 
@@ -60,11 +70,57 @@ public final class ServerApi {
     }
 
     public static Class<? extends Event> mountEventType() {
-        return entityEventType("EntityMountEvent");
+        return MOUNT_EVENT_TYPE;
     }
 
     public static Class<? extends Event> dismountEventType() {
-        return entityEventType("EntityDismountEvent");
+        return DISMOUNT_EVENT_TYPE;
+    }
+
+    public static Entity mountedEntity(Event event) {
+        return readEntity(MOUNTED_ENTITY, event);
+    }
+
+    public static Entity dismountedEntity(Event event) {
+        return readEntity(DISMOUNTED_ENTITY, event);
+    }
+
+    public static boolean hasMinecartImprovements(World world) {
+        if (world == null || GET_FEATURE_FLAGS == null || MINECART_IMPROVEMENTS_FLAG == null) return false;
+        try {
+            Object flags = GET_FEATURE_FLAGS.invoke(world);
+            return flags instanceof Set<?> set && set.contains(MINECART_IMPROVEMENTS_FLAG);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException cause) throw cause;
+            throw new IllegalStateException("Cannot call World.getFeatureFlags", e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot call World.getFeatureFlags", e);
+        }
+    }
+
+    private static Method optionalMethod(Class<?> type, String name) {
+        try { return type.getMethod(name); }
+        catch (NoSuchMethodException ignored) { return null; }
+    }
+
+    private static Object optionalStaticField(String className, String fieldName) {
+        try { return Class.forName(className).getField(fieldName).get(null); }
+        catch (ClassNotFoundException | NoSuchFieldException | IllegalAccessException ignored) { return null; }
+    }
+
+    private static Method eventMethod(Class<? extends Event> type, String name) {
+        try { return type.getMethod(name); }
+        catch (NoSuchMethodException e) { throw new IllegalStateException("Missing " + type.getSimpleName() + "." + name, e); }
+    }
+
+    private static Entity readEntity(Method method, Event event) {
+        try { return (Entity) method.invoke(event); }
+        catch (InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException cause) throw cause;
+            throw new IllegalStateException("Cannot call " + method.getDeclaringClass().getSimpleName() + "." + method.getName(), e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot call " + method.getDeclaringClass().getSimpleName() + "." + method.getName(), e);
+        }
     }
 
     private static Class<? extends Event> entityEventType(String name) {

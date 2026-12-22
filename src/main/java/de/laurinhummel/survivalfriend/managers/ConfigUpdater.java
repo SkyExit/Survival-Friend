@@ -1,14 +1,16 @@
 package de.laurinhummel.survivalfriend.managers;
 
+import de.laurinhummel.survivalfriend.events.MinecartSpeed;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 
+import java.util.Locale;
 import java.util.logging.Logger;
 
 /** Migrates a loaded config before it is saved or made active. */
 public final class ConfigUpdater {
     public static final String VERSION_PATH = "configVersion";
-    public static final String CURRENT_VERSION = "1";
+    public static final String CURRENT_VERSION = "2";
 
     private ConfigUpdater() { }
 
@@ -48,6 +50,7 @@ public final class ConfigUpdater {
         config.options().copyDefaults(true);
 
         modified |= validateSaplings(config, defaults, logger);
+        modified |= validateMinecartSpeed(config, defaults, logger);
         String lightAccess = "craftable-light-blocks.access";
         int access = config.getInt(lightAccess);
         if (!config.isInt(lightAccess) || access < 1 || access > 3) {
@@ -126,6 +129,34 @@ public final class ConfigUpdater {
                 config.set(path, validated);
                 modified = true;
             }
+        }
+        return modified;
+    }
+
+    private static boolean validateMinecartSpeed(FileConfiguration config, FileConfiguration defaults, Logger logger) {
+        boolean modified = false;
+        String modePath = MinecartSpeed.MODE_PATH;
+        Object rawMode = config.get(modePath);
+        MinecartSpeed.Mode parsedMode = MinecartSpeed.Mode.parseOrNull(rawMode);
+        if (parsedMode == null) {
+            logger.warning(modePath + " must be off, only-players or all; using off");
+            config.set(modePath, MinecartSpeed.Mode.OFF.configValue());
+            modified = true;
+        } else if (!config.isString(modePath) || !parsedMode.configValue().equals(rawMode)) {
+            config.set(modePath, parsedMode.configValue());
+            modified = true;
+        }
+
+        String multiplierPath = MinecartSpeed.MULTIPLIER_PATH;
+        Object rawMultiplier = config.get(multiplierPath);
+        double multiplier = rawMultiplier instanceof Number number ? number.doubleValue() : Double.NaN;
+        double validated = MinecartSpeed.sanitizeMultiplier(multiplier,
+                defaults.getDouble(multiplierPath, MinecartSpeed.DEFAULT_MULTIPLIER));
+        if (!Double.isFinite(multiplier) || multiplier != validated) {
+            logger.warning(multiplierPath + " must be a finite number from 0.01 to 125.00; using "
+                    + String.format(Locale.ROOT, "%.2f", validated));
+            config.set(multiplierPath, validated);
+            modified = true;
         }
         return modified;
     }

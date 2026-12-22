@@ -1,4 +1,4 @@
-# SurvivalFriend v0.9.10-BETA
+# SurvivalFriend v0.9.11-BETA
 
 A survival server plugin for Spigot, Paper, Folia and Canvas. Build with JDK 25 and Maven;
 this project targets the Spigot 26.3 API and produces Java 17 compatible plugin
@@ -96,6 +96,18 @@ classes. Use the Java version required by your Minecraft server.
   effect refreshes; existing effects expire naturally, without removing effects
   supplied by potions or other plugins. The minimum of 50 preserves vanilla's
   maximum range: this feature extends beacons rather than shrinking vanilla range.
+- **Minecart Speed:** Disabled by default (`mode: 'off'`, `multiplier: 1.00`).
+  Click the Minecart in slot 43 of `/menusf` to cycle between **OFF**,
+  **ONLY PLAYERS** and **ALL**. Configure `minecart-speed.multiplier`
+  (`0.01–125.00`, rounded to two decimal places) as a multiplier of Minecraft's
+  vanilla base speed (`0.4` blocks/tick = `8` blocks/s) and apply file edits with
+  `/menusf reload`. In **ONLY PLAYERS** mode, only minecarts carrying exclusively
+  one real player (no mobs, NPCs or stacked passengers) receive the boost; on
+  dismount, quit, death or disabling, the minecart immediately reverts to vanilla
+  max speed and brakes instantaneously. In **ALL** mode, every minecart is boosted
+  at all times. Standard worlds slow boosted minecarts back to vanilla speed when
+  entering curves or slopes to reduce derailment; worlds with the
+  `minecart_improvements` experiment support higher multipliers natively.
 - **Gravity duplication (Folia only):** Restore gravity block duplication at End
   portals. Toggle the Sand item directly above the bottom-right corner of the
   admin menu (slot 44). Disabled by default; changes take effect immediately and
@@ -165,7 +177,7 @@ shown as `UNKNOWN` in red.
 
 ## Installation and configuration
 
-Run `mvn clean package` and copy `target/survivalfriend-0.9.10-BETA.jar` into your
+Run `mvn clean package` and copy `target/survivalfriend-0.9.11-BETA.jar` into your
 server's `plugins` folder. Start the server to create `config.yml` and
 `rules.yml` in `plugins/SurvivalFriend/`. Existing settings are preserved and
 missing defaults are added automatically. The `configVersion` string tracks the

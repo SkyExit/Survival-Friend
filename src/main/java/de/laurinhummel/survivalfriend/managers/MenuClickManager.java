@@ -2,6 +2,7 @@ package de.laurinhummel.survivalfriend.managers;
 
 import de.laurinhummel.survivalfriend.SF;
 import de.laurinhummel.survivalfriend.commands.MenuSF;
+import de.laurinhummel.survivalfriend.events.MinecartSpeed;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -40,6 +41,10 @@ public class MenuClickManager {
                     return;
                 }
                 String path = target.getPath();
+                if (target == MenuSF.MenuItems.MINECART_SPEED) {
+                    config.set(path, MinecartSpeed.Mode.parse(config.get(path)).next().configValue());
+                    return;
+                }
                 switch (String.valueOf(config.get(path))) {
                     case "true" -> config.set(path, false);
                     case "false" -> config.set(path, true);
@@ -62,6 +67,9 @@ public class MenuClickManager {
         if (refreshStasis && SF.getPlugin().getPearlStasis() != null) SF.getPlugin().getPearlStasis().refresh();
         if (position == 49 || target == MenuSF.MenuItems.PLAYER_SITTING) {
             SF.getPlugin().getPlayerSitting().refresh();
+        }
+        if (position == 49 || target == MenuSF.MenuItems.MINECART_SPEED) {
+            SF.getPlugin().getMinecartSpeed().refresh();
         }
         if (refreshRules) {
             Bukkit.getOnlinePlayers().forEach(player ->

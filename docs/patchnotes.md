@@ -1,3 +1,10 @@
+## Survival-Friend | 0.9.11-BETA
+
+- **Minecart Speed** adds a toggle in `/menusf` (slot 43) cycling through **OFF** (default), **ONLY PLAYERS** and **ALL**, plus a configurable `minecart-speed.multiplier` (`0.01–125.00`, default `1.00`) multiplied by vanilla base speed (`0.4` blocks/tick = `8` blocks/s).
+- In **ONLY PLAYERS** mode, only minecarts carrying exclusively one real player are boosted; exiting, quitting, dying or disabling immediately reverts `maxSpeed` and brakes horizontal velocity to the normal vanilla cap on the same tick.
+- Added curve and slope lookahead slowdown on standard (`OldMinecartBehavior`) worlds to prevent high-speed derailments while keeping Folia region checks safe.
+- Incremented `configVersion` to `'2'` with automatic migration from `'1'` (v0.9.10-BETA) and earlier releases, quoting `'off'` to avoid YAML 1.1 boolean parsing.
+
 ## Survival-Friend | 0.9.10-BETA
 
 - **Sapling Droprate:** Fixed compatibility with fast leaf decay plugins. Leaf decay events and block removal are handled by Minecraft or the decay plugin. SurvivalFriend adjusts only sapling drops and preserves existing sapling drops when increasing the configured chance.

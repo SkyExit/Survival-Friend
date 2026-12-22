@@ -58,7 +58,99 @@ public class ConfigUpdaterTest {
         assertEquals(5.0, migrated.getDouble("sapling-droprate.rates.poplar"), 0);
         assertEquals(0.0, migrated.getDouble("sapling-droprate.rates.mangrove"), 0);
         assertFalse(migrated.getComments("sapling-droprate.rates").isEmpty());
+        assertEquals("off", migrated.getString("minecart-speed.mode"));
+        assertTrue(migrated.isString("minecart-speed.mode"));
+        assertEquals(1.0, migrated.getDouble("minecart-speed.multiplier"), 0);
+        assertFalse(migrated.getComments("minecart-speed.mode").isEmpty());
+        assertFalse(migrated.getComments("minecart-speed.multiplier").isEmpty());
         assertFalse(ConfigUpdater.update(migrated, defaults(), LOGGER));
+    }
+
+    @Test
+    public void migratesRelease0910WithoutOverwritingSettings() throws Exception {
+        var old = resource("/config/0.9.10.yml");
+        old.set("enabled", false);
+        old.set("sapling-droprate.enable", true);
+        old.set("sapling-droprate.rates.oak", 22.5);
+        old.set("tpa.cooldown-seconds", 99);
+        old.set("custom-key", "keep-0910");
+        var original = roundTrip(old);
+
+        assertTrue(ConfigUpdater.update(old, defaults(), LOGGER));
+        var migrated = roundTrip(old);
+        for (String key : original.getKeys(true)) {
+            if (!"configVersion".equals(key) && !original.isConfigurationSection(key)) {
+                assertEquals(key, original.get(key), migrated.get(key));
+            }
+        }
+        assertEquals(ConfigUpdater.CURRENT_VERSION, migrated.get("configVersion"));
+        assertTrue(migrated.isString("configVersion"));
+        assertEquals("off", migrated.getString("minecart-speed.mode"));
+        assertTrue(migrated.isString("minecart-speed.mode"));
+        assertEquals(1.0, migrated.getDouble("minecart-speed.multiplier"), 0);
+        assertFalse(migrated.getComments("minecart-speed.mode").isEmpty());
+        assertFalse(migrated.getComments("minecart-speed.multiplier").isEmpty());
+        assertFalse(ConfigUpdater.update(migrated, defaults(), LOGGER));
+    }
+
+    @Test
+    public void normalizesAndValidatesMinecartSpeedSettings() throws Exception {
+        var yamlOff = defaults();
+        yamlOff.set("minecart-speed.mode", false);
+        assertTrue(ConfigUpdater.update(yamlOff, defaults(), LOGGER));
+        assertEquals("off", yamlOff.getString("minecart-speed.mode"));
+        assertTrue(yamlOff.isString("minecart-speed.mode"));
+        assertFalse(ConfigUpdater.update(roundTrip(yamlOff), defaults(), LOGGER));
+
+        var variant1 = defaults();
+        variant1.set("minecart-speed.mode", "ONLY_PLAYERS");
+        assertTrue(ConfigUpdater.update(variant1, defaults(), LOGGER));
+        assertEquals("only-players", variant1.getString("minecart-speed.mode"));
+        assertFalse(ConfigUpdater.update(roundTrip(variant1), defaults(), LOGGER));
+
+        var variant2 = defaults();
+        variant2.set("minecart-speed.mode", "Only Players");
+        assertTrue(ConfigUpdater.update(variant2, defaults(), LOGGER));
+        assertEquals("only-players", variant2.getString("minecart-speed.mode"));
+
+        var variant3 = defaults();
+        variant3.set("minecart-speed.mode", "ALL");
+        assertTrue(ConfigUpdater.update(variant3, defaults(), LOGGER));
+        assertEquals("all", variant3.getString("minecart-speed.mode"));
+
+        for (Object bad : List.of(true, 42, "turbo")) {
+            var invalid = defaults();
+            invalid.set("minecart-speed.mode", bad);
+            assertTrue(ConfigUpdater.update(invalid, defaults(), LOGGER));
+            assertEquals("off", invalid.getString("minecart-speed.mode"));
+            assertTrue(invalid.isString("minecart-speed.mode"));
+        }
+
+        double[][] validAndRounded = {
+                {0.01, 0.01}, {1.00, 1.00}, {2.50, 2.50}, {125.00, 125.00}, {1.236, 1.24}
+        };
+        for (double[] pair : validAndRounded) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.multiplier", pair[0]);
+            boolean expectedModified = pair[0] != pair[1];
+            assertEquals(expectedModified, ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(pair[1], cfg.getDouble("minecart-speed.multiplier"), 0.0);
+        }
+
+        double[][] clamped = {{0.0, 0.01}, {-2.0, 0.01}, {500.0, 125.00}};
+        for (double[] pair : clamped) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.multiplier", pair[0]);
+            assertTrue(ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(pair[1], cfg.getDouble("minecart-speed.multiplier"), 0.0);
+        }
+
+        for (Object bad : new Object[]{"fast", Double.NaN, Double.POSITIVE_INFINITY, null}) {
+            var cfg = defaults();
+            cfg.set("minecart-speed.multiplier", bad);
+            assertTrue(ConfigUpdater.update(cfg, defaults(), LOGGER));
+            assertEquals(1.0, cfg.getDouble("minecart-speed.multiplier"), 0.0);
+        }
     }
 
     @Test

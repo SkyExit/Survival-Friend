@@ -19,6 +19,7 @@ Enhance your SMP with configurable survival features for **Spigot, Paper, Folia 
 - **Craft light blocks from torches and glass panes**
 - **Customize sapling drop chances for each tree**
 - **Extend the range of active beacons**
+- **Boost minecart speed (`Off` / `Only Players` / `All`)**
 - **Restore gravity block duplication on Folia**
 - **Restore persistent Ender pearl stasis chambers on Folia**
 - **View active Paper exploit settings**
@@ -65,6 +66,8 @@ Enhance your SMP with configurable survival features for **Spigot, Paper, Folia 
 - **Sapling Droprate** is **disabled by default**. Toggle the Oak Sapling in `/menusf` and edit `sapling-droprate.rates` for each tree's base drop chance as a percentage (0–100). The defaults are 5% for most trees, 2.5% for jungle and 0% for direct mangrove propagules. Fortune scales the chance up to 100%. Rates apply to ordinary leaf breaking, natural decay (including fast decay through the standard leaf decay event), and TNT explosions. TNT respects the explosion's loot yield. Minecraft or the decay plugin handles block removal and timing. Apply edits with `/menusf reload`.
 
 - **Beacon Range Extender** extends the effects of active beacons in loaded chunks. Set `beacon-range-extender.range` to **50–1,000 blocks** (default **100**). The square area extends that far horizontally and below the beacon, and up to the world ceiling above it. The beacon uses its selected effects and effect levels. This feature is **disabled by default** and can be toggled through the Beacon item in `/menusf`.
+
+- **Minecart Speed** multiplies Minecraft's vanilla minecart base speed (**0.4 blocks/tick = 8 blocks/s**) by `minecart-speed.multiplier` (default **1.00**, allowed **0.01–125.00**). Cycle the Minecart item in `/menusf` (slot 43) between **Off** (default), **Only Players** (only minecarts carrying exclusively one real player; reverts and brakes instantaneously on exit) and **All** (every minecart at all times). Standard worlds temporarily slow boosted minecarts through curves and slopes to avoid derailment, while `minecart_improvements` worlds support higher speeds natively.
 
 - **Gravity Duplication — Folia Only**: Restore gravity block duplication at End portals, including sideways entries that break into items. Toggle the Sand item in `/menusf`. Temporary copies retain their intended motion after completing the portal transfer, and blocked transfers are cleaned up. Automatically disabled and hidden on Canvas (which handles it natively when `allow-unsafe-end-portal-teleportation` is enabled), Paper and Spigot. This feature is **disabled by default**.
 

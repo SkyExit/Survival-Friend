@@ -1,5 +1,5 @@
 # Configuration schema version, managed automatically by SurvivalFriend.
-configVersion: '1'
+configVersion: '2'
 # Utility access: 1 = all players, 2 = admins only, 3 = disabled.
 enabled: true
 cauldron-concrete:
@@ -48,6 +48,17 @@ beacon-range-extender:
   # Apply config changes with /menusf reload. Updates run every 4 seconds.
   # Already granted effects expire naturally when disabled or out of range.
   range: 100
+minecart-speed:
+  # Boost minecart maximum speed by multiplying Minecraft's vanilla base speed (0.4 blocks/tick = 8 blocks/s).
+  # Mode: 'off' = no speed boost, 'only-players' = only minecarts carrying exclusively one real player
+  # (reverts and brakes instantaneously to normal max speed on dismount), 'all' = all minecarts at all times.
+  # Toggle the mode in /menusf or apply config edits with /menusf reload.
+  mode: 'off'
+  # Speed multiplier (float X.XX; default 1.00 = vanilla 8 blocks/s, allowed 0.01-125.00).
+  # Standard Minecraft physics caps on-rail speed at 3.75x (occupied) / 5.00x (empty) and slows on
+  # curves/slopes to avoid derailment. Worlds with the minecart_improvements experiment support
+  # higher multipliers natively, though extreme speeds increase chunk loading and tick load.
+  multiplier: 1.00
 gravity-duplication:
   # Restore gravity block duplication at End portals on plain Folia only.
   # Canvas handles End portal gravity duplication natively (via unsafe End portal teleportation),
